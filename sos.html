@@ -1,0 +1,1146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SOS Emergency Assistance | First Aid Guidance System</title>
+    
+    <!-- Google Fonts & Font Awesome Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Orbitron:wght@600;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* ------------------------------------ */
+        /* GLOBAL SYSTEM VARIABLES & THEMES     */
+        /* ------------------------------------ */
+        :root {
+            --bg-base: #020205;
+            --bg-surface: rgba(13, 13, 25, 0.5);
+            --border-glass: rgba(255, 255, 255, 0.06);
+            --emergency-red: #ff2a2a;
+            --emergency-red-glow: rgba(255, 42, 42, 0.4);
+            --neon-cyan: #00f0ff;
+            --neon-cyan-glow: rgba(0, 240, 255, 0.25);
+            --neon-green: #39ff14;
+            --text-primary: #ffffff;
+            --text-secondary: #8fa0ba;
+            --card-hover: rgba(25, 25, 45, 0.85);
+            --siren-gradient: radial-gradient(circle at 50% 50%, rgba(255, 42, 42, 0.15) 0%, transparent 70%);
+        }
+
+        [data-theme="light"] {
+            --bg-base: #f0f2f5;
+            --bg-surface: rgba(255, 255, 255, 0.75);
+            --border-glass: rgba(0, 0, 0, 0.08);
+            --emergency-red: #ce0000;
+            --emergency-red-glow: rgba(206, 0, 0, 0.2);
+            --neon-cyan: #009cb2;
+            --neon-cyan-glow: rgba(0, 156, 178, 0.15);
+            --neon-green: #00aa13;
+            --text-primary: #0a0f1d;
+            --text-secondary: #4b586e;
+            --card-hover: rgba(255, 255, 255, 0.95);
+            --siren-gradient: radial-gradient(circle at 50% 50%, rgba(206, 0, 0, 0.06) 0%, transparent 70%);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-base);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        /* ------------------------------------ */
+        /* HUD SCENERY & SIREN VISUAL EFFECTS   */
+        /* ------------------------------------ */
+        .hud-background-matrix {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        #ecgTelemetryCanvas {
+            width: 100%;
+            height: 100%;
+            opacity: 0.2;
+        }
+        [data-theme="light"] #ecgTelemetryCanvas { opacity: 0.06; }
+
+        .hud-mesh-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: linear-gradient(rgba(0, 240, 255, 0.008) 1px, transparent 1px), 
+                              linear-gradient(90deg, rgba(0, 240, 255, 0.008) 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+
+        .siren-ambient-beam {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--siren-gradient);
+            z-index: 2;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        body.crisis-mode-active .siren-ambient-beam {
+            animation: cinematicSirenStrobe 0.8s infinite ease-in-out alternate;
+        }
+
+        /* ------------------------------------ */
+        /* STICKY TOP NAVIGATION BAR           */
+        /* ------------------------------------ */
+        .system-top-navbar {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: var(--bg-surface);
+            border-bottom: 1px solid var(--border-glass);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            padding: 0.85rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        @media (max-width: 768px) { .system-top-navbar { padding: 0.85rem 1rem; } }
+
+        .nav-left-cluster, .nav-right-cluster {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .nav-back-control {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-glass);
+            color: var(--text-primary);
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+        .nav-back-control:hover { border-color: var(--neon-cyan); background: var(--card-hover); }
+
+        .nav-app-name {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.95rem;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+        }
+        @media (max-width: 600px) { .nav-app-name { display: none; } }
+
+        .nav-utility-node {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-glass);
+            color: var(--text-primary);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            position: relative;
+        }
+        .nav-utility-node:hover { border-color: var(--neon-cyan); background: var(--card-hover); }
+        
+        .beacon-signal-flare {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            width: 8px;
+            height: 8px;
+            background-color: var(--emergency-red);
+            border-radius: 50%;
+            box-shadow: 0 0 8px var(--emergency-red);
+        }
+
+        /* ------------------------------------ */
+        /* MASTER STRUCTURAL VIEWPORT SETUP     */
+        /* ------------------------------------ */
+        .workspace-grid-container {
+            position: relative;
+            z-index: 10;
+            max-width: 1400px;
+            margin: 1.5rem auto;
+            padding: 0 1.5rem;
+            display: grid;
+            grid-template-columns: 1fr 450px;
+            gap: 1.5rem;
+            height: calc(100vh - 110px);
+            min-height: 680px;
+        }
+
+        @media (max-width: 1150px) {
+            .workspace-grid-container {
+                grid-template-columns: 1fr;
+                height: auto;
+                padding-bottom: 4rem;
+            }
+        }
+        @media (max-width: 768px) { .workspace-grid-container { margin: 0.5rem auto; padding: 0 0.75rem 4rem 0.75rem; gap: 1rem; } }
+
+        .workspace-core-column {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            height: 100%;
+        }
+
+        .workspace-sidebar-column {
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+            height: 100%;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+        .workspace-sidebar-column::-webkit-scrollbar { width: 4px; }
+        .workspace-sidebar-column::-webkit-scrollbar-thumb { background: var(--border-glass); border-radius: 4px; }
+        @media (max-width: 1150px) { .workspace-sidebar-column { height: auto; overflow: visible; } }
+
+        /* Premium Glassmorphic Foundation Base Card */
+        .glass-panel-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-glass);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-radius: 22px;
+            padding: 1.5rem;
+            position: relative;
+            overflow: hidden;
+            transition: border-color 0.3s ease;
+        }
+
+        .panel-caption-header {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.95rem;
+            font-weight: 800;
+            letter-spacing: 0.75px;
+            margin-bottom: 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            color: var(--text-primary);
+            text-transform: uppercase;
+        }
+        .panel-caption-header i { color: var(--neon-cyan); }
+
+        /* ------------------------------------ */
+        /* COMPONENT: EMERGENCY STATUS BANNER   */
+        /* ------------------------------------ */
+        .crisis-status-banner {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 4px solid var(--neon-cyan);
+            padding: 1rem 1.5rem;
+        }
+        body.crisis-mode-active .crisis-status-banner {
+            border-left-color: var(--emergency-red);
+            background: rgba(255, 42, 42, 0.03);
+        }
+
+        .banner-telemetry-block h2 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.3rem;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+        }
+        .banner-telemetry-block p {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-top: 0.25rem;
+        }
+        .banner-status-badge {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.75rem;
+            font-weight: 800;
+            padding: 0.35rem 0.75rem;
+            border-radius: 6px;
+            background: rgba(0, 240, 255, 0.1);
+            border: 1px solid var(--neon-cyan);
+            color: var(--neon-cyan);
+        }
+        body.crisis-mode-active .banner-status-badge {
+            background: rgba(255, 42, 42, 0.1);
+            border: 1px solid var(--emergency-red);
+            color: var(--emergency-red);
+            animation: badgeStrobeFlash 1s infinite alternate;
+        }
+
+        /* ------------------------------------ */
+        /* COMPONENT: CENTRAL MASSIVE SOS BUTTON*/
+        /* ------------------------------------ */
+        .sos-operational-theatre {
+            flex-grow: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            min-height: 320px;
+            background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.01) 0%, transparent 80%);
+        }
+
+        .sos-actuator-anchor {
+            width: 200px;
+            height: 200px;
+            position: relative;
+            z-index: 10;
+            cursor: pointer;
+        }
+
+        .sos-pulse-wave-ring {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: var(--emergency-red);
+            opacity: 0.15;
+        }
+        body.crisis-mode-active .sos-pulse-wave-ring {
+            animation: commandPulseExpansion 1.6s infinite cubic-bezier(0.1, 0.8, 0.3, 1);
+        }
+        body.crisis-mode-active .sos-pulse-wave-ring:nth-child(2) {
+            animation-delay: 0.4s;
+        }
+        body.crisis-mode-active .sos-pulse-wave-ring:nth-child(3) {
+            animation-delay: 0.8s;
+        }
+
+        .sos-core-button {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            width: 180px;
+            height: 180px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #ff3b3b 0%, #9e0000 100%);
+            border: 6px solid var(--bg-base);
+            box-shadow: 0 0 30px var(--emergency-red-glow), inset 0 4px 12px rgba(255,255,255,0.3);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: #ffffff;
+            transition: transform 0.1s ease, box-shadow 0.3s;
+        }
+        .sos-core-button:hover {
+            box-shadow: 0 0 45px rgba(255, 42, 42, 0.6), inset 0 4px 12px rgba(255,255,255,0.4);
+        }
+        .sos-actuator-anchor:active .sos-core-button {
+            transform: scale(0.94);
+        }
+        body.crisis-mode-active .sos-core-button {
+            background: linear-gradient(135deg, #9e0000 0%, #4a0000 100%);
+            border-color: var(--emergency-red);
+            box-shadow: 0 0 50px var(--emergency-red);
+        }
+
+        .sos-core-button h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2.8rem;
+            font-weight: 900;
+            letter-spacing: 1px;
+            line-height: 1;
+        }
+        .sos-core-button span {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.75rem;
+            font-weight: 800;
+            letter-spacing: 2px;
+            margin-top: 0.25rem;
+            opacity: 0.85;
+        }
+
+        /* ------------------------------------ */
+        /* COMPONENT: INTERACTIVE FEATURE CARDS */
+        /* ------------------------------------ */
+        .emergency-features-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+        }
+        @media (max-width: 650px) { .emergency-features-grid { grid-template-columns: 1fr; } }
+
+        .feature-action-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-glass);
+            border-radius: 16px;
+            padding: 1.15rem;
+            display: flex;
+            align-items: flex-start;
+            gap: 1rem;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+        .feature-action-card:hover {
+            transform: translateY(-2px);
+            background: var(--card-hover);
+            border-color: rgba(0, 240, 255, 0.3);
+        }
+        body.crisis-mode-active .feature-action-card.triggered {
+            border-color: rgba(57, 255, 20, 0.4);
+            background: rgba(57, 255, 20, 0.03);
+        }
+
+        .card-icon-frame {
+            width: 42px;
+            height: 42px;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-glass);
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.15rem;
+            color: var(--neon-cyan);
+            flex-shrink: 0;
+            transition: all 0.3s;
+        }
+        .feature-action-card:hover .card-icon-frame {
+            color: #ffffff;
+            background: var(--neon-cyan);
+            border-color: var(--neon-cyan);
+            box-shadow: 0 0 12px var(--neon-cyan-glow);
+        }
+        body.crisis-mode-active .feature-action-card.triggered .card-icon-frame {
+            color: var(--bg-base);
+            background: var(--neon-green);
+            border-color: var(--neon-green);
+            box-shadow: 0 0 10px rgba(57, 255, 20, 0.3);
+        }
+
+        .card-structural-text h3 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 800;
+            letter-spacing: 0.25px;
+        }
+        .card-structural-text p {
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+            line-height: 1.4;
+            margin-top: 0.2rem;
+        }
+
+        /* ------------------------------------ */
+        /* SIDEBAR COMPONENT: LOCATION & MAP    */
+        /* ------------------------------------ */
+        .satellite-telemetry-viewport {
+            height: 140px;
+            background: linear-gradient(180deg, rgba(0,0,0,0.4) 0%, rgba(0,0,0,0.7) 100%), url('https://images.unsplash.com/photo-1524661135-423995f22d0b?auto=format&fit=crop&w=500&q=80') center/cover no-repeat;
+            border-radius: 14px;
+            border: 1px solid var(--border-glass);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .map-radar-blip {
+            width: 14px;
+            height: 14px;
+            background: var(--neon-cyan);
+            border-radius: 50%;
+            position: relative;
+            box-shadow: 0 0 10px var(--neon-cyan);
+        }
+        .map-radar-blip::after {
+            content: '';
+            position: absolute;
+            top: -13px;
+            left: -13px;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 2px solid var(--neon-cyan);
+            opacity: 0.8;
+            animation: mapBlipPulse 1.8s infinite linear;
+        }
+        body.crisis-mode-active .map-radar-blip {
+            background: var(--emergency-red);
+            box-shadow: 0 0 10px var(--emergency-red);
+        }
+        body.crisis-mode-active .map-radar-blip::after {
+            border-color: var(--emergency-red);
+        }
+
+        .location-data-readout {
+            margin-top: 0.85rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .coordinate-string {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+        .sync-verification-badge {
+            font-size: 0.75rem;
+            color: var(--neon-green);
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+
+        /* ------------------------------------ */
+        /* SIDEBAR COMPONENT: CONTACTS PANEL   */
+        /* ------------------------------------ */
+        .contacts-procedural-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+        .contact-node-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.65rem 0.85rem;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.01);
+            border: 1px solid var(--border-glass);
+        }
+        .contact-profile-block {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        .contact-avatar-emblem {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: rgba(0, 240, 255, 0.1);
+            color: var(--neon-cyan);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 0.85rem;
+            border: 1px solid rgba(0, 240, 255, 0.2);
+        }
+        .contact-node-row[data-contact-tier="priority"] .contact-avatar-emblem {
+            background: rgba(255, 42, 42, 0.1);
+            color: var(--emergency-red);
+            border-color: rgba(255, 42, 42, 0.2);
+        }
+        .contact-identity-text h4 {
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        .contact-identity-text span {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+        .contact-comms-trigger {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            border: 1px solid var(--border-glass);
+            background: transparent;
+            color: var(--text-primary);
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+        }
+        .contact-comms-trigger:hover {
+            border-color: var(--neon-cyan);
+            color: var(--neon-cyan);
+            background: var(--card-hover);
+        }
+
+        /* ------------------------------------ */
+        /* SIDEBAR COMPONENT: SMS PREVIEW       */
+        /* ------------------------------------ */
+        .sms-transmission-preview-box {
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--border-glass);
+            border-radius: 12px;
+            padding: 0.85rem;
+            font-size: 0.82rem;
+            color: var(--text-secondary);
+            line-height: 1.45;
+            position: relative;
+        }
+        .sms-transmission-preview-box strong {
+            color: var(--text-primary);
+        }
+        .sms-transmission-preview-box::before {
+            content: 'AUTO-GEN STREAM';
+            position: absolute;
+            top: -8px;
+            right: 12px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.6rem;
+            font-weight: 800;
+            padding: 0.1rem 0.4rem;
+            background: var(--bg-base);
+            border: 1px solid var(--border-glass);
+            color: var(--text-secondary);
+            border-radius: 4px;
+        }
+
+        /* ------------------------------------ */
+        /* FLOATING AI ASSISTANT HUB CONTAINER  */
+        /* ------------------------------------ */
+        .ai-assistant-floating-anchor {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            z-index: 999;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 0.75rem;
+        }
+        @media (max-width: 768px) { .ai-assistant-floating-anchor { bottom: 1.25rem; right: 1.25rem; } }
+
+        .ai-context-notification-bubble {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-glass);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            padding: 0.75rem 1.15rem;
+            border-radius: 14px;
+            font-size: 0.8rem;
+            max-width: 250px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+            color: var(--text-secondary);
+            border-right: 3px solid var(--neon-cyan);
+            transform: translateY(10px);
+            opacity: 0;
+            animation: bootSequenceSlideUp 0.4s ease 0.5s forwards;
+        }
+        body.crisis-mode-active .ai-context-notification-bubble {
+            border-right-color: var(--emergency-red);
+        }
+        .ai-context-notification-bubble strong { color: var(--text-primary); display: block; margin-bottom: 0.15rem; }
+
+        .ai-core-actuator-fab {
+            width: 54px;
+            height: 54px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--neon-cyan) 0%, #3b82f6 100%);
+            border: none;
+            outline: none;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #ffffff;
+            font-size: 1.25rem;
+            box-shadow: 0 6px 20px rgba(0, 240, 255, 0.3);
+            position: relative;
+        }
+        body.crisis-mode-active .ai-core-actuator-fab {
+            background: linear-gradient(135deg, var(--emergency-red) 0%, #7f0000 100%);
+            box-shadow: 0 6px 20px var(--emergency-red-glow);
+        }
+        
+        .ai-pulse-wave-decorator {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 1px solid var(--neon-cyan);
+            pointer-events: none;
+            animation: fabWaveSignal 2s infinite linear;
+        }
+        body.crisis-mode-active .ai-pulse-wave-decorator {
+            border-color: var(--emergency-red);
+        }
+
+        /* ------------------------------------ */
+        /* SYSTEM LOADER TRANSITION COVERS      */
+        /* ------------------------------------ */
+        .system-processing-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(2, 2, 5, 0.92);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 1.5rem;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        .system-processing-screen.active { opacity: 1; pointer-events: auto; }
+        .processing-spinner-element {
+            width: 55px;
+            height: 55px;
+            border: 3px solid rgba(255, 42, 42, 0.1);
+            border-top-color: var(--emergency-red);
+            border-radius: 50%;
+            animation: standardRotationLoop 0.7s linear infinite;
+        }
+        .processing-telemetry-readout {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.85rem;
+            letter-spacing: 2px;
+            color: var(--emergency-red);
+            text-transform: uppercase;
+        }
+
+        /* ------------------------------------ */
+        /* PROCEDURAL TELEMETRY CORE ANIMATIONS */
+        /* ------------------------------------ */
+        @keyframes bootSequenceSlideUp {
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes cinematicSirenStrobe {
+            0% { opacity: 0.2; }
+            100% { opacity: 1; }
+        }
+        @keyframes badgeStrobeFlash {
+            0% { opacity: 0.4; }
+            100% { opacity: 1; }
+        }
+        @keyframes commandPulseExpansion {
+            0% { transform: scale(1); opacity: 0.5; }
+            100% { transform: scale(1.6); opacity: 0; }
+        }
+        @keyframes mapBlipPulse {
+            0% { transform: scale(0.5); opacity: 1; }
+            100% { transform: scale(1.8); opacity: 0; }
+        }
+        @keyframes fabWaveSignal {
+            0% { transform: scale(1); opacity: 0.8; }
+            100% { transform: scale(1.6); opacity: 0; }
+        }
+        @keyframes standardRotationLoop {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body data-theme="dark">
+
+    <!-- Ambient HUD & Visual Effects Layers -->
+    <div class="hud-background-matrix">
+        <canvas id="ecgTelemetryCanvas"></canvas>
+        <div class="hud-mesh-overlay"></div>
+        <div class="siren-ambient-beam"></div>
+    </div>
+
+    <!-- Sticky Application Navigation Header -->
+    <header class="system-top-navbar">
+        <div class="nav-left-cluster">
+            <a href="dashboard.html" class="nav-back-control" title="Return to Core Interface"><i class="fa-solid fa-chevron-left"></i></a>
+            <span class="nav-app-name">First Aid Guidance System</span>
+        </div>
+        <div class="nav-app-name" style="font-size: 1.05rem; letter-spacing: 1px; color: var(--text-primary);">SOS Emergency Assistance</div>
+        <div class="nav-right-cluster">
+            <button class="nav-utility-node" onclick="toggleColorThemeProfile()" title="Switch Light/Dark Paradigm"><i class="fa-solid fa-moon" id="themeIconNode"></i></button>
+            <button class="nav-utility-node" title="System Diagnostic Alert Matrix"><i class="fa-solid fa-bell"></i><div class="beacon-signal-flare"></div></button>
+        </div>
+    </header>
+
+    <!-- Master Workspace Core Operational Grid Grid Frame -->
+    <main class="workspace-grid-container">
+        
+        <!-- Left Core Operational Command Track Column -->
+        <div class="workspace-core-column">
+            
+            <!-- Real-time Diagnostics Security Header Banner Status Component -->
+            <div class="glass-panel-card crisis-status-banner">
+                <div class="banner-telemetry-block">
+                    <h2 id="bannerHeaderStatus">System Safeguard Mode</h2>
+                    <p id="bannerSubscriptStatus">AI continuous environmental biometric diagnostics actively monitoring system arrays.</p>
+                </div>
+                <div class="banner-status-badge" id="bannerStatusBadgeText">STANDBY MONITORING</div>
+            </div>
+
+            <!-- Central Critical Threat Response SOS Interaction Zone -->
+            <div class="glass-panel-card sos-operational-theatre">
+                <div class="sos-actuator-anchor" onclick="proceduralEmergencyActivationSequence()">
+                    <div class="sos-pulse-wave-ring"></div>
+                    <div class="sos-pulse-wave-ring"></div>
+                    <div class="sos-pulse-wave-ring"></div>
+                    <div class="sos-core-button">
+                        <h1>SOS</h1>
+                        <span id="sosButtonActionText">TAP TO TRIGGER</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quad Matrix Secondary Response Action Grid Configuration -->
+            <div class="emergency-features-grid">
+                
+                <div class="feature-action-card" id="featureCardAmbulance" onclick="simulateIsolatedFeatureAction('Ambulance')">
+                    <div class="card-icon-frame"><i class="fa-solid fa-truck-medical"></i></div>
+                    <div class="card-structural-text">
+                        <h3>Call Ambulance</h3>
+                        <p>Route continuous telemetry packets directly to high-capacity critical care vehicle networks.</p>
+                    </div>
+                </div>
+
+                <div class="feature-action-card" id="featureCardGPS" onclick="simulateIsolatedFeatureAction('GPS Navigation Link')">
+                    <div class="card-icon-frame"><i class="fa-solid fa-location-dot"></i></div>
+                    <div class="card-structural-text">
+                        <h3>Share Live Location</h3>
+                        <p>Generate encrypted continuous satellite link strings containing high-precision coordinate profiles.</p>
+                    </div>
+                </div>
+
+                <div class="feature-action-card" id="featureCardSMS" onclick="simulateIsolatedFeatureAction('Crisis SMS Channels')">
+                    <div class="card-icon-frame"><i class="fa-solid fa-comment-sms"></i></div>
+                    <div class="card-structural-text">
+                        <h3>Send Emergency SMS</h3>
+                        <p>Broadcast programmatic situational notification arrays across configured carrier pipelines immediately.</p>
+                    </div>
+                </div>
+
+                <div class="feature-action-card" id="featureCardContacts" onclick="simulateIsolatedFeatureAction('Emergency Contact Broadcast Networks')">
+                    <div class="card-icon-frame"><i class="fa-solid fa-users"></i></div>
+                    <div class="card-structural-text">
+                        <h3>Notify ICE Contacts</h3>
+                        <p>Signal all designated key family members, legal nodes, or close guardians synchronously.</p>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- Right Side Supporting System Telemetry Sidebar Column -->
+        <div class="workspace-sidebar-column">
+            
+            <!-- Real-time Encrypted Live Location Tracking Component Box -->
+            <div class="glass-panel-card">
+                <div class="panel-caption-header"><i class="fa-solid fa-satellite-dish"></i> High-Precision GPS Uplink</div>
+                <div class="satellite-telemetry-viewport">
+                    <div class="map-radar-blip"></div>
+                </div>
+                <div class="location-data-readout">
+                    <span class="coordinate-string" id="coordinatesStringDisplay">LAT: 37.7749° N, LON: 122.4194° W</span>
+                    <span class="sync-verification-badge"><i class="fa-solid fa-circle-check"></i> LIVE LINK</span>
+                </div>
+            </div>
+
+            <!-- Programmatic SMS Transmission Manifest Preview Box Component -->
+            <div class="glass-panel-card">
+                <div class="panel-caption-header"><i class="fa-solid fa-envelope-open-text"></i> Automated Carrier Message Preview</div>
+                <div class="sms-transmission-preview-box">
+                    <strong>CRITICAL DISPATCH NOTICE:</strong> "Emergency protocols triggered. Immediate localized field support requested. Current encrypted live operational location vector link attached: <span style="color: var(--neon-cyan);" id="smsLocationUrl">https://maps.fa-sys.net/?loc=curr</span>"
+                </div>
+            </div>
+
+            <!-- Quick Communication Emergency Node Directory Roster Panel -->
+            <div class="glass-panel-card" style="flex-grow: 1;">
+                <div class="panel-caption-header"><i class="fa-solid fa-address-book"></i> Emergency Contact Matrix Routing</div>
+                <div class="contacts-procedural-stack">
+                    
+                    <div class="contact-node-row" data-contact-tier="priority">
+                        <div class="contact-profile-block">
+                            <div class="contact-avatar-emblem"><i class="fa-solid fa-user-shield"></i></div>
+                            <div class="contact-identity-text">
+                                <h4>Primary ICE - Family Node</h4>
+                                <span id="contactStatus1">Status: Operational (SMS Synced)</span>
+                            </div>
+                        </div>
+                        <button class="contact-comms-trigger" onclick="dialIndividualContactRoute('Primary Guardian')"><i class="fa-solid fa-phone"></i></button>
+                    </div>
+
+                    <div class="contact-node-row">
+                        <div class="contact-profile-block">
+                            <div class="contact-avatar-emblem"><i class="fa-solid fa-building-shield"></i></div>
+                            <div class="contact-identity-text">
+                                <h4>Regional Civil Response (Police)</h4>
+                                <span>Status: Standby Connection</span>
+                            </div>
+                        </div>
+                        <button class="contact-comms-trigger" onclick="dialIndividualContactRoute('Civil Emergency Operations Command')"><i class="fa-solid fa-phone"></i></button>
+                    </div>
+
+                    <div class="contact-node-row">
+                        <div class="contact-profile-block">
+                            <div class="contact-avatar-emblem"><i class="fa-solid fa-fire-extinguisher"></i></div>
+                            <div class="contact-identity-text">
+                                <h4>Fire Emergency Dispatch Core</h4>
+                                <span>Status: Standby Connection</span>
+                            </div>
+                        </div>
+                        <button class="contact-comms-trigger" onclick="dialIndividualContactRoute('Fire Department Dispatch')"><i class="fa-solid fa-phone"></i></button>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- Floating AI Diagnostics Assistant Interconnect Portal Hub Component -->
+    <div class="ai-assistant-floating-anchor">
+        <div class="ai-context-notification-bubble" id="aiVoiceNotificationBox">
+            <strong>RescuAI Assistant Terminal</strong>
+            "Biometric baseline configurations monitored. Tap central actuator ring to initiate critical routing vectors."
+        </div>
+        <button class="ai-core-actuator-fab" onclick="triggerAiTerminalVocalQuery()" title="Initialize Interactive Diagnostics Voice Link Mode">
+            <i class="fa-solid fa-robot"></i>
+            <div class="ai-pulse-wave-decorator"></div>
+        </button>
+    </div>
+
+    <!-- Processing Full Screen Telemetry Animation Cover Layer Overlay -->
+    <div class="system-processing-screen" id="globalActionExecutionCover">
+        <div class="processing-spinner-element"></div>
+        <div class="processing-telemetry-readout" id="processingCoverTextDisplay">Compiling Threat Profiles Matrix...</div>
+    </div>
+
+    <!-- ------------------------------------------------------------------- -->
+    <!-- MASTER INTERACTIVE JAVASCRIPT PROGRAMMING LOGIC ARCHITECTURE        -->
+    <!-- ------------------------------------------------------------------- -->
+    <script>
+        // --- CORE APPLICATION LIFECYCLE STATE VARIABLE REGISTRY ---
+        let isCrisisSystemActive = false;
+        let internalCanvasFrameCounter = 0;
+        const telemetryCanvas = document.getElementById('ecgTelemetryCanvas');
+        const telemetryCtx = telemetryCanvas.getContext('2d');
+
+        // --- BACKGROUND MEDICAL HUD TELEMETRY CANVAS OSCILLOSCOPE LOGIC ---
+        function optimizeCanvasResolutionMetrics() {
+            telemetryCanvas.width = window.innerWidth;
+            telemetryCanvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', optimizeCanvasResolutionMetrics);
+        optimizeCanvasResolutionMetrics();
+
+        function evaluateEkgWaveformTraceY(xPixelCoordinate) {
+            const absoluteCenterlineY = telemetryCanvas.height * 0.45;
+            const modularCycleIndex = (xPixelCoordinate % 280);
+
+            if (isCrisisSystemActive) {
+                // Return rapid high-stress medical ECG wave parameters during active crisis state
+                if (modularCycleIndex > 20 && modularCycleIndex < 35) {
+                    return absoluteCenterlineY - Math.sin((modularCycleIndex - 20) * Math.PI / 15) * 18;
+                }
+                if (modularCycleIndex >= 40 && modularCycleIndex <= 43) {
+                    return absoluteCenterlineY + (modularCycleIndex - 40) * 12;
+                }
+                if (modularCycleIndex > 43 && modularCycleIndex < 51) {
+                    return absoluteCenterlineY - 75 + (modularCycleIndex - 43) * 11;
+                }
+                if (modularCycleIndex >= 51 && modularCycleIndex <= 56) {
+                    return absoluteCenterlineY + 15 - (modularCycleIndex - 51) * 3;
+                }
+                return absoluteCenterlineY;
+            } else {
+                // Return smooth standardized resting telemetry wave parameters during standby state
+                if (modularCycleIndex > 60 && modularCycleIndex < 75) {
+                    return absoluteCenterlineY - Math.sin((modularCycleIndex - 60) * Math.PI / 15) * 5;
+                }
+                if (modularCycleIndex >= 80 && modularCycleIndex <= 84) {
+                    return absoluteCenterlineY + (modularCycleIndex - 80) * 6;
+                }
+                if (modularCycleIndex > 84 && modularCycleIndex < 94) {
+                    return absoluteCenterlineY - 55 + (modularCycleIndex - 84) * 6;
+                }
+                if (modularCycleIndex >= 94 && modularCycleIndex <= 100) {
+                    return absoluteCenterlineY + 10 - (modularCycleIndex - 94) * 2;
+                }
+                return absoluteCenterlineY;
+            }
+        }
+
+        function runContinuousTelemetryRenderEngine() {
+            telemetryCtx.clearRect(0, 0, telemetryCanvas.width, telemetryCanvas.height);
+            telemetryCtx.beginPath();
+            
+            const currentSelectedTheme = document.body.getAttribute('data-theme');
+            telemetryCtx.strokeStyle = currentSelectedTheme === 'dark' ? 'rgba(0, 240, 255, 0.05)' : 'rgba(0, 156, 178, 0.12)';
+            telemetryCtx.lineWidth = 2.5;
+
+            for (let currentX = 0; currentX < telemetryCanvas.width; currentX += 4) {
+                let computedY = evaluateEkgWaveformTraceY(currentX + internalCanvasFrameCounter);
+                if (currentX === 0) telemetryCtx.moveTo(currentX, computedY);
+                else telemetryCtx.lineTo(currentX, computedY);
+            }
+            telemetryCtx.stroke();
+            
+            // Alter horizontal sweep displacement frequency dynamically based on operational stress levels
+            internalCanvasFrameCounter -= isCrisisSystemActive ? 5 : 2;
+            requestAnimationFrame(runContinuousTelemetryRenderEngine);
+        }
+        runContinuousTelemetryRenderEngine();
+
+        // --- MASTER SOS PROTOCOLS BROADCAST CHAIN CORE SEQUENCE ---
+        function proceduralEmergencyActivationSequence() {
+            if (!isCrisisSystemActive) {
+                const operationalUserConfirmation = confirm("ATTENTION: CRITICAL ACTION REQUESTED.\nYou are initiating global high-priority first-responder SOS tracking metrics.\nDo you want to broadcast active panic state arrays over all carrier channels?");
+                
+                if (operationalUserConfirmation) {
+                    executeMasterPanicStateLaunch();
+                }
+            } else {
+                executeCrisisStateDeactivation();
+            }
+        }
+
+        function executeMasterPanicStateLaunch() {
+            const operationalCoverLayer = document.getElementById('globalActionExecutionCover');
+            const targetTextElement = document.getElementById('processingCoverTextDisplay');
+            
+            // Render full-screen processing overlay transition
+            operationalCoverLayer.classList.add('active');
+            targetTextElement.innerText = "INITIALIZING PANIC CONTEXT PACKETS...";
+
+            setTimeout(() => {
+                targetTextElement.innerText = "ROUTING TRACKING STRINGS TO SATELLITE LINKS...";
+                // Randomize local coordinate telemetry logs slightly to simulate active positional lock updates
+                document.getElementById('coordinatesStringDisplay').innerText = "LAT: 37.77492° N, LON: 122.41941° W";
+                document.getElementById('smsLocationUrl').innerText = "https://maps.fa-sys.net/?loc=activated_panic_node";
+            }, 1000);
+
+            setTimeout(() => {
+                targetTextElement.innerText = "SYNCHRONIZING SECURE DISPATCH PIPELINES...";
+            }, 2000);
+
+            setTimeout(() => {
+                // Remove processing cover layer and apply system states transitions modifications
+                operationalCoverLayer.classList.remove('active');
+                isCrisisSystemActive = true;
+                document.body.classList.add('crisis-mode-active');
+
+                // Shift global tracking banner context data readouts
+                document.getElementById('bannerHeaderStatus').innerText = "SOS OVERRIDE MODE ACTIVE";
+                document.getElementById('bannerSubscriptStatus').innerText = "Emergency networks verified. Local panic telemetry array vectors streaming over secure pipelines.";
+                document.getElementById('bannerStatusBadgeText').innerText = "CRISIS ACTIVATED";
+                document.getElementById('sosButtonActionText').innerText = "TAP TO CANCEL";
+
+                // Programmatically trigger visual confirmation parameters across quad modules matrix cards
+                document.getElementById('featureCardAmbulance').classList.add('triggered');
+                document.getElementById('featureCardGPS').classList.add('triggered');
+                document.getElementById('featureCardSMS').classList.add('triggered');
+                document.getElementById('featureCardContacts').classList.add('triggered');
+
+                // Modify contact monitoring checklist confirmation rows values
+                document.getElementById('contactStatus1').innerText = "Status: NOTIFIED // TRACKING LINK LIVE";
+                document.getElementById('contactStatus1').style.color = "var(--neon-green)";
+
+                // Shift AI vocal assistance component speech bubble text properties values
+                document.getElementById('aiVoiceNotificationBox').innerHTML = "<strong>RescuAI Emergency Terminal</strong> 'Priority emergency arrays deployed successfully. Emergency response vehicles are being routed to your current GPS tracking coordinates.'";
+                
+                executeSyntheticTextToSpeechEmission("Emergency protocols active. Satellite tracking location vector broadcasted to all primary dispatch networks.");
+            }, 3000);
+        }
+
+        function executeCrisisStateDeactivation() {
+            const verificationDeactivationChoice = confirm("Deactivate active emergency threat profile overrides and return system to standby monitoring parameters?");
+            if (verificationDeactivationChoice) {
+                isCrisisSystemActive = false;
+                document.body.classList.remove('crisis-mode-active');
+
+                document.getElementById('bannerHeaderStatus').innerText = "System Safeguard Mode";
+                document.getElementById('bannerSubscriptStatus').innerText = "AI continuous environmental biometric diagnostics actively monitoring system arrays.";
+                document.getElementById('bannerStatusBadgeText').innerText = "STANDBY MONITORING";
+                document.getElementById('sosButtonActionText').innerText = "TAP TO TRIGGER";
+
+                document.getElementById('featureCardAmbulance').classList.remove('triggered');
+                document.getElementById('featureCardGPS').classList.remove('triggered');
+                document.getElementById('featureCardSMS').classList.remove('triggered');
+                document.getElementById('featureCardContacts').classList.remove('triggered');
+
+                document.getElementById('contactStatus1').innerText = "Status: Operational (SMS Synced)";
+                document.getElementById('contactStatus1').style.color = "var(--text-secondary)";
+
+                document.getElementById('aiVoiceNotificationBox').innerHTML = "<strong>RescuAI Assistant Terminal</strong> 'Emergency overrides stood down. System returning to ambient monitoring configurations.'";
+                
+                executeSyntheticTextToSpeechEmission("Emergency override state stood down. System returned to standby.");
+            }
+        }
+
+        // --- SUB-ELEMENT SYSTEM CARDS INTERACTION CONTROLS ---
+        function simulateIsolatedFeatureAction(featureIdentifierLabelString) {
+            if (isCrisisSystemActive) return; // Ignore secondary isolated calls if unified master override is tracking active
+
+            const operationalCoverLayer = document.getElementById('globalActionExecutionCover');
+            const targetTextElement = document.getElementById('processingCoverTextDisplay');
+            
+            operationalCoverLayer.classList.add('active');
+            targetTextElement.innerText = `INITIALIZING ISOLATED ${featureIdentifierLabelString.toUpperCase()} MODULE...`;
+
+            setTimeout(() => {
+                operationalCoverLayer.classList.remove('active');
+                alert(`Isolated Triage Response Dispatched Successfully:\nYour standalone request for [ ${featureIdentifierLabelString} ] has been transmitted over dedicated testing sub-channels.`);
+            }, 1200);
+        }
+
+        function dialIndividualContactRoute(contactProfileLabelString) {
+            alert(`Initializing Dedicated Audio Link Carrier Pipeline Routing To:\n[ ${contactProfileLabelString} ]`);
+        }
+
+        // --- GLOBAL SYSTEM PARADIGM ARCHITECTURAL CONFIGURATIONS TOOLS ---
+        function toggleColorThemeProfile() {
+            const workingBodyNode = document.body;
+            const contextThemeIconNode = document.getElementById('themeIconNode');
+            const activeThemeStringVal = workingBodyNode.getAttribute('data-theme');
+
+            if (activeThemeStringVal === 'dark') {
+                workingBodyNode.setAttribute('data-theme', 'light');
+                contextThemeIconNode.className = 'fa-solid fa-sun';
+            } else {
+                workingBodyNode.setAttribute('data-theme', 'dark');
+                contextThemeIconNode.className = 'fa-solid fa-moon';
+            }
+        }
+
+        function triggerAiTerminalVocalQuery() {
+            executeSyntheticTextToSpeechEmission("RescuAI assist active. State your secondary triage instructions or emergency request details.");
+            alert("Interactive AI Vocal Matrix Node Active:\nBiometric voice command listening processing layer initialized on target subsystem.");
+        }
+
+        function executeSyntheticTextToSpeechEmission(rawNarrativeStringValue) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const structuredSpeechUtteranceObject = new SpeechSynthesisUtterance(rawNarrativeStringValue);
+                structuredSpeechUtteranceObject.rate = 1.05;
+                structuredSpeechUtteranceObject.pitch = 0.95;
+                window.speechSynthesis.speak(structuredSpeechUtteranceObject);
+            }
+        }
+    </script>
+</body>
+</html>

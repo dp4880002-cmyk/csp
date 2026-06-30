@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive CPR Guidance | First Aid Guidance System</title>
+    
+    <!-- Google Fonts & Font Awesome Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* ------------------------------------ */
+        /* GLOBAL DESIGN SYSTEM & VARIABLES     */
+        /* ------------------------------------ */
+        :root {
+            --bg-base: #020617;
+            --bg-surface: rgba(15, 23, 42, 0.45);
+            --border-glass: rgba(255, 255, 255, 0.08);
+            --neon-red: #ef4444;
+            --neon-red-glow: rgba(239, 68, 68, 0.4);
+            --neon-cyan: #06b6d4;
+            --neon-cyan-glow: rgba(6, 182, 212, 0.3);
+            --neon-green: #10b981;
+            --neon-green-glow: rgba(16, 185, 129, 0.2);
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --card-hover: rgba(30, 41, 59, 0.8);
+            --hologram-gradient: linear-gradient(180deg, rgba(6, 182, 212, 0.15) 0%, transparent 100%);
+        }
+
+        [data-theme="light"] {
+            --bg-base: #f1f5f9;
+            --bg-surface: rgba(255, 255, 255, 0.75);
+            --border-glass: rgba(15, 23, 42, 0.08);
+            --neon-red: #dc2626;
+            --neon-red-glow: rgba(220, 38, 38, 0.2);
+            --neon-cyan: #0891b2;
+            --neon-cyan-glow: rgba(8, 145, 178, 0.2);
+            --neon-green: #059669;
+            --neon-green-glow: rgba(5, 150, 105, 0.2);
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --card-hover: rgba(255, 255, 255, 0.9);
+            --hologram-gradient: linear-gradient(180deg, rgba(8, 145, 178, 0.08) 0%, transparent 100%);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-base);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        /* ------------------------------------ */
+        /* HUD & BACKGROUND VISUAL SCENERY      */
+        /* ------------------------------------ */
+        .hud-scenery-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        #ecgMonitorLineCanvas {
+            width: 100%;
+            height: 100%;
+            opacity: 0.25;
+        }
+        [data-theme="light"] #ecgMonitorLineCanvas { opacity: 0.08; }
+
+        .hud-grid-matrix {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: linear-gradient(rgba(6, 182, 212, 0.012) 1px, transparent 1px), 
+                              linear-gradient(90deg, rgba(6, 182, 212, 0.012) 1px, transparent 1px);
+            background-size: 30px 30px;
+        }
+
+        .siren-ambient-flare {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 50% 30%, rgba(239, 68, 68, 0.03) 0%, transparent 70%);
+            z-index: 2;
+        }
+        body.cpr-active .siren-ambient-flare {
+            animation: tacticalSirenPulse 1.15s infinite ease-in-out alternate;
+        }
+
+        /* ------------------------------------ */
+        /* STICKY APPLICATION HEADER            */
+        /* ------------------------------------ */
+        .app-sticky-header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: var(--bg-surface);
+            border-bottom: 1px solid var(--border-glass);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            padding: 0.75rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        @media (max-width: 768px) { .app-sticky-header { padding: 0.75rem 1rem; } }
+
+        .header-brand-block, .header-utilities-block {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .header-back-control {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-glass);
+            color: var(--text-primary);
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+        .header-back-control:hover { border-color: var(--neon-cyan); background: var(--card-hover); }
+
+        .header-app-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+        @media (max-width: 600px) { .header-app-title { display: none; } }
+
+        .utility-action-node {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-glass);
+            color: var(--text-primary);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.2s;
+        }
+        .utility-action-node:hover { border-color: var(--neon-cyan); background: var(--card-hover); }
+        
+        .alert-active-beacon {
+            position: absolute;
+            top: 6px;
+            right: 6px;
+            width: 8px;
+            height: 8px;
+            background-color: var(--neon-red);
+            border-radius: 50%;
+            box-shadow: 0 0 8px var(--neon-red);
+        }
+
+        /* ------------------------------------ */
+        /* MASTER INTERFACE GRID LAYOUT        */
+        /* ------------------------------------ */
+        .interface-grid-shell {
+            position: relative;
+            z-index: 10;
+            max-width: 1400px;
+            margin: 1.5rem auto;
+            padding: 0 1.5rem;
+            display: grid;
+            grid-template-columns: 320px 1fr 340px;
+            gap: 1.5rem;
+            height: calc(100vh - 110px);
+            min-height: 650px;
+        }
+
+        @media (max-width: 1100px) {
+            .interface-grid-shell {
+                grid-template-columns: 1fr;
+                height: auto;
+                overflow-y: visible;
+                padding-bottom: 5rem;
+            }
+        }
+        @media (max-width: 768px) { .interface-grid-shell { margin: 0.75rem auto; padding: 0 0.75rem 6rem 0.75rem; } }
+
+        /* Left and Right Side Panels Container */
+        .interface-side-column {
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+            height: 100%;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+        .interface-side-column::-webkit-scrollbar { width: 4px; }
+        .interface-side-column::-webkit-scrollbar-thumb { background: var(--border-glass); border-radius: 4px; }
+        @media (max-width: 1100px) { .interface-side-column { height: auto; overflow: visible; } }
+
+        /* ------------------------------------ */
+        /* UI COMPONENT: GLASSMORPHISM CARDS    */
+        /* ------------------------------------ */
+        .glass-panel-node {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-glass);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-radius: 20px;
+            padding: 1.25rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .panel-heading-structural {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.95rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: var(--text-primary);
+            text-transform: uppercase;
+        }
+        .panel-heading-structural i { color: var(--neon-cyan); }
+
+        /* Status Triage Profile Card */
+        .status-badge-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.75rem;
+        }
+        .emergency-pill-badge {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid var(--neon-red);
+            color: var(--neon-red);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 0.25rem 0.6rem;
+            border-radius: 6px;
+            box-shadow: 0 0 10px rgba(239, 68, 68, 0.15);
+        }
+        .status-data-line {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-top: 0.5rem;
+            display: flex;
+            justify-content: space-between;
+        }
+        .status-data-line span:last-child { color: var(--text-primary); font-weight: 500; }
+
+        /* Step Progression Node System */
+        .step-sequence-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+        .step-sequence-item {
+            display: flex;
+            gap: 0.85rem;
+            padding: 0.85rem;
+            border-radius: 12px;
+            border: 1px solid var(--border-glass);
+            background: rgba(255, 255, 255, 0.01);
+            align-items: center;
+            transition: all 0.2s;
+        }
+        .step-sequence-item.active {
+            border-color: var(--neon-cyan);
+            background: rgba(6, 182, 212, 0.04);
+        }
+        .step-item-index {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--neon-cyan);
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: rgba(6, 182, 212, 0.1);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-shrink: 0;
+        }
+        .step-item-copy { font-size: 0.8rem; color: var(--text-secondary); line-height: 1.4; }
+        .step-sequence-item.active .step-item-copy { color: var(--text-primary); }
+
+        /* Audio Guidance Panel Extra Controls */
+        .audio-wave-visualization {
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            margin: 1rem 0;
+        }
+        .audio-wave-bar {
+            width: 3px;
+            height: 20%;
+            background: var(--neon-cyan);
+            border-radius: 2px;
+            transition: height 0.15s ease;
+        }
+        body.cpr-active .audio-wave-bar {
+            animation: voiceWavePulse 0.6s infinite ease-in-out alternate;
+        }
+        body.cpr-active .audio-wave-bar:nth-child(2n) { animation-delay: 0.15s; }
+        body.cpr-active .audio-wave-bar:nth-child(3n) { animation-delay: 0.3s; }
+        
+        .audio-system-readout {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+            padding: 0.75rem;
+            text-align: center;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--neon-cyan);
+            border-left: 3px solid var(--neon-cyan);
+            min-height: 38px;
+        }
+
+        /* ------------------------------------ */
+        /* CENTER INTERACTIVE CORE COLUMN       */
+        /* ------------------------------------ */
+        .interface-center-column {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            height: 100%;
+            justify-content: space-between;
+        }
+        @media (max-width: 1100px) { .interface-center-column { height: auto; } }
+
+        .cpr-simulation-theatre {
+            flex-grow: 1;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-glass);
+            border-radius: 24px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            padding: 2rem;
+            overflow: hidden;
+            min-height: 380px;
+        }
+
+        /* Hologram HUD Simulation Overlay */
+        .simulation-hologram-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--hologram-gradient);
+            pointer-events: none;
+            z-index: 2;
+        }
+        .simulation-hologram-overlay::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(rgba(18, 150, 200, 0.05) 50%, transparent 50%);
+            background-size: 100% 4px;
+            z-index: 3;
+        }
+
+        /* Chest Targets / Simulation Animations Vectors */
+        .chest-silhouette-container {
+            width: 220px;
+            height: 220px;
+            position: relative;
+            z-index: 5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .chest-target-ring {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 2px dashed rgba(6, 182, 212, 0.3);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .chest-compression-actuator {
+            width: 140px;
+            height: 140px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(6, 182, 212, 0.2) 0%, rgba(6, 182, 212, 0.05) 100%);
+            border: 3px solid var(--neon-cyan);
+            box-shadow: 0 0 20px var(--neon-cyan-glow);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: #ffffff;
+            cursor: pointer;
+            transition: transform 0.1s cubic-bezier(0.075, 0.82, 0.165, 1);
+            position: relative;
+            z-index: 6;
+        }
+        .chest-compression-actuator i { font-size: 2.2rem; color: var(--neon-cyan); text-shadow: 0 0 10px var(--neon-cyan-glow); }
+        .chest-compression-actuator span { font-family: 'Orbitron', sans-serif; font-size: 0.75rem; font-weight: 700; margin-top: 0.5rem; letter-spacing: 0.5px; color: var(--neon-cyan); }
+
+        /* Actuator Motion Dynamics State Classes */
+        body.cpr-active .chest-compression-actuator {
+            animation: mechanicalCompressionCycle 0.545s infinite ease-in-out; /* Metronome rhythm locked exactly to ~110 BPM */
+        }
+        .chest-compression-actuator:active {
+            transform: scale(0.92);
+        }
+
+        /* Depth Telemetry Gauge */
+        .depth-telemetry-gauge-box {
+            position: absolute;
+            right: 2rem;
+            height: 160px;
+            width: 16px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 30px;
+            border: 1px solid var(--border-glass);
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            overflow: hidden;
+        }
+        .depth-bar-fluid-fill {
+            width: 100%;
+            height: 0%;
+            background: linear-gradient(to top, var(--neon-cyan), var(--neon-green));
+            box-shadow: 0 0 10px var(--neon-cyan-glow);
+            transition: height 0.1s ease;
+        }
+        body.cpr-active .depth-bar-fluid-fill {
+            animation: depthGaugeCycle 0.545s infinite ease-in-out;
+        }
+
+        /* ------------------------------------ */
+        /* METRICS & TELEMETRY HUB DISPLAY      */
+        /* ------------------------------------ */
+        .telemetry-metrics-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+        }
+        @media (max-width: 600px) { .telemetry-metrics-row { grid-template-columns: 1fr; } }
+
+        .metric-data-node {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-glass);
+            border-radius: 16px;
+            padding: 1rem;
+            text-align: center;
+        }
+        .metric-node-label { font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.25rem; }
+        .metric-node-value { font-family: 'Orbitron', sans-serif; font-size: 1.6rem; font-weight: 900; color: var(--text-primary); }
+        .metric-data-node[data-metric-profile="bpm"] .metric-node-value { color: var(--neon-cyan); }
+        .metric-data-node[data-metric-profile="counter"] .metric-node-value { color: var(--neon-green); }
+
+        /* ------------------------------------ */
+        /* MASTER MISSION CONTROL PANEL BUTTONS */
+        /* ------------------------------------ */
+        .master-mission-control-deck {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-glass);
+            border-radius: 20px;
+            padding: 1.2rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .control-panel-trigger {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.8rem;
+            font-weight: 700;
+            padding: 0.85rem 1.6rem;
+            border-radius: 12px;
+            border: 1px solid var(--border-glass);
+            background: rgba(255, 255, 255, 0.03);
+            color: var(--text-primary);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.2s cubic-bezier(0.25, 1, 0.5, 1);
+            text-transform: uppercase;
+        }
+        .control-panel-trigger:hover { background: var(--card-hover); transform: translateY(-1px); }
+
+        .control-panel-trigger[data-engine-intent="launch"] {
+            background: var(--neon-green);
+            border-color: var(--neon-green);
+            color: #ffffff;
+            box-shadow: 0 4px 15px var(--neon-green-glow);
+        }
+        .control-panel-trigger[data-engine-intent="launch"]:hover {
+            background: #0dd393;
+            box-shadow: 0 6px 20px rgba(16, 185, 129, 0.4);
+        }
+
+        .control-panel-trigger[data-engine-intent="halt"] {
+            background: rgba(239, 68, 68, 0.1);
+            border-color: var(--neon-red);
+            color: var(--neon-red);
+        }
+
+        /* ------------------------------------ */
+        /* FLOATING DISPATCH SHORTCUT FOOTER    */
+        /* ------------------------------------ */
+        .floating-dispatch-shortcut-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100vw;
+            background: var(--bg-surface);
+            border-top: 1px solid var(--border-glass);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            z-index: 90;
+            padding: 0.85rem 2rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 1.25rem;
+        }
+        @media (max-width: 768px) { .floating-dispatch-shortcut-bar { padding: 0.75rem; gap: 0.5rem; justify-content: space-around; } }
+
+        .shortcut-dispatch-node {
+            background: transparent;
+            border: none;
+            outline: none;
+            color: var(--text-secondary);
+            font-size: 0.75rem;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 500;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.35rem;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+        .shortcut-dispatch-node i {
+            font-size: 1.15rem;
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-glass);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: var(--text-primary);
+            transition: all 0.2s;
+        }
+        .shortcut-dispatch-node:hover i { color: var(--neon-cyan); border-color: var(--neon-cyan); background: var(--card-hover); transform: translateY(-2px); }
+        .shortcut-dispatch-node[data-dispatch-tier="critical"] i {
+            color: var(--neon-red);
+            border-color: var(--neon-red);
+            background: rgba(239, 68, 68, 0.05);
+            animation: microPulseBeacon 2s infinite alternate;
+        }
+        .shortcut-dispatch-node[data-dispatch-tier="critical"]:hover i {
+            background: var(--neon-red);
+            color: #ffffff;
+            box-shadow: 0 0 12px var(--neon-red-glow);
+        }
+        @media (max-width: 600px) { .shortcut-dispatch-node span { display: none; } }
+
+        /* ------------------------------------ */
+        /* PROCEDURAL ANIMATION KEYFRAMES      */
+        /* ------------------------------------ */
+        @keyframes tacticalSirenPulse {
+            0% { background-color: rgba(239, 68, 68, 0.01); }
+            100% { background-color: rgba(239, 68, 68, 0.06); }
+        }
+        @keyframes mechanicalCompressionCycle {
+            0% { transform: scale(1); box-shadow: 0 0 15px var(--neon-cyan-glow); }
+            30% { transform: scale(0.88); box-shadow: 0 0 25px rgba(6, 182, 212, 0.5); }
+            100% { transform: scale(1); box-shadow: 0 0 15px var(--neon-cyan-glow); }
+        }
+        @keyframes depthGaugeCycle {
+            0% { height: 0%; }
+            30% { height: 85%; }
+            100% { height: 0%; }
+        }
+        @keyframes voiceWavePulse {
+            0% { height: 15%; }
+            100% { height: 95%; }
+        }
+        @keyframes microPulseBeacon {
+            0% { box-shadow: 0 0 0px transparent; }
+            100% { box-shadow: 0 0 10px var(--neon-red-glow); }
+        }
+    </style>
+</head>
+<body data-theme="dark">
+
+    <!-- Ambient Visual HUD Background Plane -->
+    <div class="hud-scenery-container">
+        <canvas id="ecgMonitorLineCanvas"></canvas>
+        <div class="hud-grid-matrix"></div>
+        <div class="siren-ambient-flare"></div>
+    </div>
+
+    <!-- Application Top Sticky Navigation Unit -->
+    <header class="app-sticky-header">
+        <div class="header-brand-block">
+            <a href="dashboard.html" class="header-back-control" title="Return to Core System System Panel"><i class="fa-solid fa-arrow-left"></i></a>
+            <span class="header-app-title">First Aid Guidance System</span>
+        </div>
+        <div class="header-app-title" style="font-size: 1.1rem; color: var(--text-primary);">Interactive CPR Guidance</div>
+        <div class="header-utilities-block">
+            <button class="utility-action-node" onclick="toggleColorInterfaceTheme()" title="Toggle Architectural Visual Profile"><i class="fa-solid fa-moon" id="themeProfileIcon"></i></button>
+            <button class="utility-action-node" title="System Event Matrix Logs"><i class="fa-solid fa-bell"></i><div class="alert-active-beacon"></div></button>
+        </div>
+    </header>
+
+    <!-- Master Interactive Grid System Shell -->
+    <main class="interface-grid-shell">
+
+        <!-- Left Column Pane: Triage Profiles & Interactive Checklist -->
+        <div class="interface-side-column">
+            
+            <!-- Real-time Emergency Diagnostics Overview Panel -->
+            <div class="glass-panel-node">
+                <div class="panel-heading-structural"><i class="fa-solid fa-wave-square"></i> Triage Overview</div>
+                <div class="status-badge-row">
+                    <span class="emergency-pill-badge">CRITICAL STAGE I</span>
+                    <span id="aiStatusPill" style="font-size: 0.75rem; color: var(--neon-cyan); font-weight: 600;"><i class="fa-solid fa-robot"></i> AI ACTIVE</span>
+                </div>
+                <div class="status-data-line"><span>Target Condition:</span><span>Unresponsive / Arrest</span></div>
+                <div class="status-data-line"><span>Asymmetry Factor:</span><span>Critical Anoxia Risk</span></div>
+                <div class="status-data-line"><span>System Mode:</span><span>Simulation & Guide</span></div>
+            </div>
+
+            <!-- Procedural Steps Progression Action Panel -->
+            <div class="glass-panel-node" style="flex-grow: 1;">
+                <div class="panel-heading-structural"><i class="fa-solid fa-list-check"></i> Tactical Actions Progression</div>
+                <div class="step-sequence-stack">
+                    <div class="step-sequence-item active" id="stepNode1">
+                        <div class="step-item-index">01</div>
+                        <p class="step-item-copy">Verify conscious awareness. Confirm vocal response or shoulder reflex.</p>
+                    </div>
+                    <div class="step-sequence-item" id="stepNode2">
+                        <div class="step-item-index">02</div>
+                        <p class="step-item-copy">Call Emergency Services. Route satellite coordinate positioning links.</p>
+                    </div>
+                    <div class="step-sequence-item" id="stepNode3">
+                        <div class="step-item-index">03</div>
+                        <p class="step-item-copy">Initiate chest compressions. Align palms cleanly on lower half of sternum.</p>
+                    </div>
+                    <div class="step-sequence-item" id="stepNode4">
+                        <div class="step-item-index">04</div>
+                        <p class="step-item-copy">Maintain continuous rhythm sync cycle. Sync exactly with HUD actuator pulse.</p>
+                    </div>
+                    <div class="step-sequence-item" id="stepNode5">
+                        <div class="step-item-index">05</div>
+                        <p class="step-item-copy">Secure deployment zone configuration until standard trauma vehicles arrive.</p>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Center Column Pane: Immersive Animation Hub & Telemetry Readouts -->
+        <div class="interface-center-column">
+            
+            <!-- Core Interactive Holographic Simulation Theatre -->
+            <div class="cpr-simulation-theatre">
+                <div class="simulation-hologram-overlay"></div>
+                
+                <!-- Dynamic Compression Simulation Actuator -->
+                <div class="chest-silhouette-container">
+                    <div class="chest-target-ring"></div>
+                    <button class="chest-compression-actuator" id="compressionManualTrigger" onclick="registerManualCompressionEvent()">
+                        <i class="fa-solid fa-hand-holding-heart"></i>
+                        <span>STERNAL TARGET</span>
+                    </button>
+                </div>
+
+                <!-- Depth Telemetry HUD Indicator -->
+                <div class="depth-telemetry-gauge-box">
+                    <div class="depth-bar-fluid-fill" id="depthBarFillElement"></div>
+                </div>
+            </div>
+
+            <!-- Real-time Quantitative Telemetry Metrics Grid -->
+            <div class="telemetry-metrics-row">
+                <div class="metric-data-node" data-metric-profile="timer">
+                    <div class="metric-node-label">Session Timer</div>
+                    <div class="metric-node-value" id="sessionTimerDisplay">00:00</div>
+                </div>
+                <div class="metric-data-node" data-metric-profile="counter">
+                    <div class="metric-node-label">Compressions</div>
+                    <div class="metric-node-value" id="compressionCounterDisplay">000</div>
+                </div>
+                <div class="metric-data-node" data-metric-profile="bpm">
+                    <div class="metric-node-label">Rhythm Tracker</div>
+                    <div class="metric-node-value" id="bpmTrackerDisplay">0 BPM</div>
+                </div>
+            </div>
+
+            <!-- Master Mission Control Execution Deck -->
+            <div class="master-mission-control-deck">
+                <button class="control-panel-trigger" data-engine-intent="launch" id="masterLaunchBtn" onclick="toggleCprEngineState()"><i class="fa-solid fa-play"></i> Start CPR Guidance</button>
+                <button class="control-panel-trigger" id="masterHaltBtn" onclick="pauseCprEngine()" disabled><i class="fa-solid fa-pause"></i> Pause</button>
+                <button class="control-panel-trigger" onclick="resetCprEngine()"><i class="fa-solid fa-rotate-right"></i> Reset System</button>
+            </div>
+
+        </div>
+
+        <!-- Right Column Pane: Vocal Diagnostics Assistance Feed & Telemetry Configuration -->
+        <div class="interface-side-column">
+            
+            <!-- AI Real-Time Vocal Synthesis Guidance Hub -->
+            <div class="glass-panel-node">
+                <div class="panel-heading-structural"><i class="fa-solid fa-comment-medical"></i> RescuAI Voice Integration</div>
+                <div class="audio-wave-visualization">
+                    <div class="audio-wave-bar"></div><div class="audio-wave-bar"></div><div class="audio-wave-bar"></div>
+                    <div class="audio-wave-bar"></div><div class="audio-wave-bar"></div><div class="audio-wave-bar"></div>
+                    <div class="audio-wave-bar"></div><div class="audio-wave-bar"></div><div class="audio-wave-bar"></div>
+                </div>
+                <div class="audio-system-readout" id="voiceInstructionDisplayBox">SYSTEM STANDBY // EMISSION INITIALIZED</div>
+            </div>
+
+            <!-- Clinical Resource Guidelines Panel -->
+            <div class="glass-panel-node" style="flex-grow: 1;">
+                <div class="panel-heading-structural"><i class="fa-solid fa-circle-info"></i> Simulation Directives</div>
+                <div style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.6; display: flex; flex-direction: column; gap: 1rem;">
+                    <p><strong style="color: var(--text-primary);">Compression Target Metric:</strong> Aim for a target cycle rate of 100–120 compressions per minute at a delivery depth threshold profile of 5–6 cm.</p>
+                    <p><strong style="color: var(--text-primary);">Metronome System:</strong> Follow the automated pulsate oscillation pattern of the central holographic compression ring to keep your pacing aligned.</p>
+                    <p><strong style="color: var(--text-primary);">Hands-Free Audio Routing:</strong> Synthetic voice telemetry engine emits immediate auditory performance feedback metrics periodically.</p>
+                </div>
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- Fixed Floating Quick Dispatch Operational Shortcut Footer Base -->
+    <footer class="floating-dispatch-shortcut-bar">
+        <button class="shortcut-dispatch-node" data-dispatch-tier="critical" onclick="triggerCommsLinkDispatch()"><i class="fa-solid fa-phone-flip"></i><span>Call 911</span></button>
+        <button class="shortcut-dispatch-node" onclick="triggerGeolocateTraumaCenters()"><i class="fa-solid fa-hospital"></i><span>Trauma Units</span></button>
+        <button class="shortcut-dispatch-node" onclick="triggerEmergencyContactPing()"><i class="fa-solid fa-address-book"></i><span>ICE Contacts</span></button>
+        <button class="shortcut-dispatch-node" onclick="triggerBroadcastCoordinates()"><i class="fa-solid fa-location-crosshairs"></i><span>Share GPS</span></button>
+    </footer>
+
+
+    <!-- ------------------------------------------------------------------- -->
+    <!-- JAVASCRIPT MASTER APPLICATION COORDINATION ARCHITECTURE             -->
+    <!-- ------------------------------------------------------------------- -->
+    <script>
+        // --- CHRONO & TELEMETRY REGISTRY MATRIX STATE ---
+        let cprEngineActive = false;
+        let runningDurationSecondsCount = 0;
+        let cumulativeCompressionCount = 0;
+        let chronologicalTimerInstance = null;
+        let automatedMetronomeLoopInstance = null;
+        let cycleBpmTracker = 0;
+        let lastCompressionTimestamp = 0;
+
+        // --- BACKGROUND OSCILLOSCOPE MONITOR MONITOR LAYER ---
+        const monitorCanvas = document.getElementById('ecgMonitorLineCanvas');
+        const monitorCtx = monitorCanvas.getContext('2d');
+        let telemetryFrameStepIndex = 0;
+
+        function equalizeCanvasResolutionMetrics() {
+            monitorCanvas.width = window.innerWidth;
+            monitorCanvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', equalizeCanvasResolutionMetrics);
+        equalizeCanvasResolutionMetrics();
+
+        function evaluateOscilloscopeWaveformPoint(xGridPixel) {
+            const verticalMidpoint = monitorCanvas.height * 0.35;
+            const modularWaveIndex = (xGridPixel % 240);
+            
+            // Standard medical sinus trace configuration when engine is waiting
+            let waveBaselineAmplitude = 0;
+
+            if (cprEngineActive) {
+                // If active, render high-energy structural telemetry waveforms matching active compressions
+                if (modularWaveIndex > 40 && modularWaveIndex < 55) {
+                    return verticalMidpoint - Math.sin((modularWaveIndex - 40) * Math.PI / 15) * 22;
+                }
+                if (modularWaveIndex >= 60 && modularWaveIndex <= 64) {
+                    return verticalMidpoint + (modularWaveIndex - 60) * 12;
+                }
+                if (modularWaveIndex > 64 && modularWaveIndex < 74) {
+                    return verticalMidpoint - 90 + (modularWaveIndex - 64) * 11;
+                }
+                if (modularWaveIndex >= 74 && modularWaveIndex <= 80) {
+                    return verticalMidpoint + 20 - (modularWaveIndex - 74) * 4;
+                }
+                return verticalMidpoint;
+            } else {
+                // Standby mode micro-sinusoidal traces
+                if (modularWaveIndex > 70 && modularWaveIndex < 85) {
+                    return verticalMidpoint - Math.sin((modularWaveIndex - 70) * Math.PI / 15) * 6;
+                }
+                if (modularWaveIndex >= 90 && modularWaveIndex <= 93) {
+                    return verticalMidpoint + (modularWaveIndex - 90) * 4;
+                }
+                if (modularWaveIndex > 93 && modularWaveIndex < 99) {
+                    return verticalMidpoint - 30 + (modularWaveIndex - 93) * 6;
+                }
+                if (modularWaveIndex >= 99 && modularWaveIndex <= 104) {
+                    return verticalMidpoint + 8 - (modularWaveIndex - 99) * 2;
+                }
+                return verticalMidpoint;
+            }
+        }
+
+        function executionFrameTelemetryLoop() {
+            monitorCtx.clearRect(0, 0, monitorCanvas.width, monitorCanvas.height);
+            monitorCtx.beginPath();
+            
+            const currentSelectedTheme = document.body.getAttribute('data-theme');
+            monitorCtx.strokeStyle = currentSelectedTheme === 'dark' ? 'rgba(6, 182, 212, 0.08)' : 'rgba(8, 145, 178, 0.14)';
+            monitorCtx.lineWidth = 2.5;
+
+            for (let sweepX = 0; sweepX < monitorCanvas.width; sweepX += 5) {
+                let trackingY = evaluateOscilloscopeWaveformPoint(sweepX + telemetryFrameStepIndex);
+                if (sweepX === 0) monitorCtx.moveTo(sweepX, trackingY);
+                else monitorCtx.lineTo(sweepX, trackingY);
+            }
+            monitorCtx.stroke();
+            
+            // Adjust linear shift speed vector based on activation state
+            telemetryFrameStepIndex -= cprEngineActive ? 4 : 1.5;
+            requestAnimationFrame(executionFrameTelemetryLoop);
+        }
+        executionFrameTelemetryLoop();
+
+        // --- CORE LOGIC COMPRESSION TIMING SYSTEM ---
+        function toggleCprEngineState() {
+            if (!cprEngineActive) {
+                launchCprEngine();
+            } else {
+                pauseCprEngine();
+            }
+        }
+
+        function launchCprEngine() {
+            cprEngineActive = true;
+            document.body.classList.add('cpr-active');
+            
+            document.getElementById('masterLaunchBtn').innerHTML = `<i class="fa-solid fa-pause"></i> Suspend System`;
+            document.getElementById('masterLaunchBtn').setAttribute('data-engine-intent', 'halt');
+            document.getElementById('masterHaltBtn').removeAttribute('disabled');
+            
+            updateInteractiveStepIndicators(3); // Shift visualization panel state track to active compressions
+            emitSyntheticAudioCommand("START COMPRESSIONS. FOLLOW THE CYCLICAL METRONOME PULSE PROFILE.");
+
+            // Launch Session Duration Timer Tracking Thread
+            chronologicalTimerInstance = setInterval(() => {
+                runningDurationSecondsCount++;
+                const formattedMins = String(Math.floor(runningDurationSecondsCount / 60)).padStart(2, '0');
+                const formattedSecs = String(runningDurationSecondsCount % 60).padStart(2, '0');
+                document.getElementById('sessionTimerDisplay').innerText = `${formattedMins}:${formattedSecs}`;
+                
+                // Periodic procedural vocal synthesis prompt logic simulation
+                if (runningDurationSecondsCount % 12 === 0) {
+                    emitSyntheticAudioCommand("MAINTAIN DEPTH STRATEGY. KEEP PALMS STABLE.");
+                }
+            }, 1000);
+
+            // Automated internal metronome tick emulator loop to approximate ~110 BPM target rhythm profiles
+            automatedMetronomeLoopInstance = setInterval(() => {
+                triggerMetronomeTickVisualFeedback();
+            }, 545); // 545 milliseconds per iteration cycle evaluates cleanly to ~110 BPM rate metrics
+        }
+
+        function pauseCprEngine() {
+            cprEngineActive = false;
+            document.body.classList.remove('cpr-active');
+            
+            document.getElementById('masterLaunchBtn').innerHTML = `<i class="fa-solid fa-play"></i> Resume Guidance`;
+            document.getElementById('masterLaunchBtn').setAttribute('data-engine-intent', 'launch');
+            document.getElementById('masterHaltBtn').setAttribute('disabled', 'true');
+            
+            clearInterval(chronologicalTimerInstance);
+            clearInterval(automatedMetronomeLoopInstance);
+            
+            emitSyntheticAudioCommand("CPR TRACKING SUSPENDED. STANDBY FOR SERVICE ROUTING.");
+        }
+
+        function resetCprEngine() {
+            pauseCprEngine();
+            runningDurationSecondsCount = 0;
+            cumulativeCompressionCount = 0;
+            cycleBpmTracker = 0;
+            
+            document.getElementById('sessionTimerDisplay').innerText = "00:00";
+            document.getElementById('compressionCounterDisplay').innerText = "000";
+            document.getElementById('bpmTrackerDisplay').innerText = "0 BPM";
+            document.getElementById('depthBarFillElement').style.height = "0%";
+            
+            updateInteractiveStepIndicators(1);
+            document.getElementById('masterLaunchBtn').innerHTML = `<i class="fa-solid fa-play"></i> Start CPR Guidance`;
+            document.getElementById('voiceInstructionDisplayBox').innerText = "SYSTEM RESET COMPLETE // READY";
+        }
+
+        // --- COMPRESSION REGISTRATION INTERACTION HANDLING ---
+        function registerManualCompressionEvent() {
+            if (!cprEngineActive) {
+                // Autostart operational sequence if interaction target is triggered while standby remains active
+                launchCprEngine();
+                return;
+            }
+
+            cumulativeCompressionCount++;
+            document.getElementById('compressionCounterDisplay').innerText = String(cumulativeCompressionCount).padStart(3, '0');
+
+            // Compute dynamic current real-time BPM rate profile based on interval markers delta values
+            const immediateTimestampNow = Date.now();
+            if (lastCompressionTimestamp > 0) {
+                const intervalDeltaMs = immediateTimestampNow - lastCompressionTimestamp;
+                const instantBpmComputation = Math.round(60000 / intervalDeltaMs);
+                // Simple running window filter logic mapping
+                if (instantBpmComputation > 40 && instantBpmComputation < 200) {
+                    cycleBpmTracker = instantBpmComputation;
+                    document.getElementById('bpmTrackerDisplay').innerText = `${cycleBpmTracker} BPM`;
+                }
+            }
+            lastCompressionTimestamp = immediateTimestampNow;
+
+            // Trigger manual instantaneous feedback pulse graphics transformations
+            const depthVisualFill = document.getElementById('depthBarFillElement');
+            depthVisualFill.style.height = "85%";
+            setTimeout(() => { depthVisualFill.style.height = "0%"; }, 120);
+        }
+
+        function triggerMetronomeTickVisualFeedback() {
+            // Evaluates metronome rhythm indicators matching active background automation profiles
+            if (cumulativeCompressionCount === 0) {
+                document.getElementById('bpmTrackerDisplay').innerText = "110 BPM";
+            }
+        }
+
+        // --- USER INTERFACE UTILITIES & STATE CHANGERS ---
+        function updateInteractiveStepIndicators(stepSequenceIndex) {
+            for (let loopIndex = 1; loopIndex <= 5; loopIndex++) {
+                const targetNode = document.getElementById(`stepNode${loopIndex}`);
+                if (loopIndex === stepSequenceIndex) {
+                    targetNode.classList.add('active');
+                    targetNode.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                } else {
+                    targetNode.classList.remove('active');
+                }
+            }
+        }
+
+        function emitSyntheticAudioCommand(narrativePromptString) {
+            document.getElementById('voiceInstructionDisplayBox').innerText = narrativePromptString.toUpperCase();
+            
+            // Utilize modern system text-to-speech API arrays if reachable natively
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const textUtteranceNode = new SpeechSynthesisUtterance(narrativePromptString);
+                textUtteranceNode.rate = 1.05;
+                textUtteranceNode.pitch = 0.95;
+                window.speechSynthesis.speak(textUtteranceNode);
+            }
+        }
+
+        function toggleColorInterfaceTheme() {
+            const structuralBodyElement = document.body;
+            const themeLabelIcon = document.getElementById('themeProfileIcon');
+            const determinedActiveTheme = structuralBodyElement.getAttribute('data-theme');
+
+            if (determinedActiveTheme === 'dark') {
+                structuralBodyElement.setAttribute('data-theme', 'light');
+                themeLabelIcon.className = 'fa-solid fa-sun';
+            } else {
+                structuralBodyElement.setAttribute('data-theme', 'dark');
+                themeLabelIcon.className = 'fa-solid fa-moon';
+            }
+        }
+
+        // --- BROADCAST SHORTCUT ACTIONS SIMULATIONS ---
+        function triggerCommsLinkDispatch() {
+            if (confirm("EMERGENCY COMMUNICATIONS UPLINK:\nRoute secure priority emergency voice link to central trauma dispatch dispatch center?")) {
+                alert("Uplink initialized. Broadcasting primary diagnostic profiles package telemetry streams.");
+            }
+        }
+
+        function triggerGeolocateTraumaCenters() {
+            alert("GEOLOCATION MAP INTERFACE ROUTING:\nScanning coordinate vector matrices. Locating 3 high-capacity medical trauma stations in proximity zones.");
+        }
+
+        function triggerEmergencyContactPing() {
+            alert("ALERT BROADCAST ACTION MATRIX:\nICE emergency contact distribution channels signaled with your current tracking status profile details.");
+        }
+
+        function triggerBroadcastCoordinates() {
+            alert("TELEMETRY TRANSMISSION SECURED:\nGlobal high-precision GPS telemetry strings distributed directly to active emergency responder vehicles.");
+        }
+    </script>
+</body>
+</html>

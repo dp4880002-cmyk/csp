@@ -1,0 +1,1938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bleeding Emergency Guidance Console | AI Med-Core</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        /* ==========================================================================
+           1. CORE CONFIGURATION & THEME ENGINES
+           ========================================================================== */
+        :root {
+            --bg-dark: #040613;
+            --bg-card: rgba(10, 15, 38, 0.55);
+            --border-glass: rgba(255, 51, 102, 0.15);
+            --border-cyan: rgba(0, 242, 254, 0.15);
+            --accent-red: #ff3366;
+            --accent-cyan: #00f2fe;
+            --accent-blue: #4facfe;
+            --accent-green: #00ffcc;
+            --text-main: #f0f3f8;
+            --text-muted: #94a3b8;
+            --font-display: 'Orbitron', sans-serif;
+            --font-body: 'Poppins', sans-serif;
+            --glow-red: 0 0 15px rgba(255, 51, 102, 0.4);
+            --glow-cyan: 0 0 15px rgba(0, 242, 254, 0.4);
+            --blur-radius: 20px;
+        }
+
+        [data-theme="light"] {
+            --bg-dark: #f1f5f9;
+            --bg-card: rgba(255, 255, 255, 0.8);
+            --border-glass: rgba(255, 51, 102, 0.25);
+            --border-cyan: rgba(79, 172, 254, 0.25);
+            --text-main: #0f172a;
+            --text-muted: #475569;
+            --glow-red: 0 4px 12px rgba(255, 51, 102, 0.2);
+            --glow-cyan: 0 4px 12px rgba(79, 172, 254, 0.2);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            scroll-behavior: smooth;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            font-family: var(--font-body);
+            overflow-x: hidden;
+            transition: background-color 0.4s ease, color 0.4s ease;
+        }
+
+        /* Reading Progress Indicator */
+        #progress-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 4px;
+            background: linear-gradient(to right, var(--accent-red), var(--accent-cyan));
+            width: 0%;
+            z-index: 1001;
+        }
+
+        /* Custom Glassmorphism Panels */
+        .glass-panel {
+            background: var(--bg-card);
+            backdrop-filter: blur(var(--blur-radius));
+            -webkit-backdrop-filter: blur(var(--blur-radius));
+            border: 1px solid var(--border-glass);
+            border-radius: 16px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.4);
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        .glass-panel.cyan-mod {
+            border-color: var(--border-cyan);
+        }
+
+        .section-title {
+            font-family: var(--font-display);
+            font-size: 2.2rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 2.5rem;
+            text-align: center;
+            background: linear-gradient(135deg, #fff 40%, var(--accent-red));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .section-title::after {
+            content: '';
+            display: block;
+            width: 80px;
+            height: 3px;
+            background: var(--accent-red);
+            margin: 0.6rem auto 0;
+            box-shadow: var(--glow-red);
+        }
+
+        /* ==========================================================================
+           2. HUD GRID ENVIRONMENT & BACKGROUND PARTICLES
+           ========================================================================== */
+        .hud-grid {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -2;
+            background-image: 
+                linear-gradient(rgba(255, 51, 102, 0.015) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 51, 102, 0.015) 1px, transparent 1px);
+            background-size: 50px 50px;
+        }
+
+        .siren-pulse {
+            position: fixed;
+            bottom: -10%;
+            left: -10%;
+            width: 60vw;
+            height: 60vw;
+            background: radial-gradient(circle, rgba(255, 51, 102, 0.06) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: -1;
+            animation: pulse-ambient 5s infinite alternate ease-in-out;
+        }
+
+        .particle-emitter {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: -1;
+        }
+
+        @keyframes pulse-ambient {
+            0% { transform: scale(1); opacity: 0.5; }
+            100% { transform: scale(1.15); opacity: 1; }
+        }
+
+        /* ==========================================================================
+           3. STICKY NAVIGATION BAR WITH INTEGRATED BACK-ROUTER
+           ========================================================================== */
+        .navbar {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            height: 75px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 2rem;
+            z-index: 1000;
+            border-bottom: 1px solid var(--border-glass);
+            background: rgba(4, 6, 19, 0.8);
+            backdrop-filter: blur(12px);
+        }
+
+        .nav-left {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+        }
+
+        /* Premium Dashboard Back Button */
+        .btn-dashboard-back {
+            background: var(--bg-card);
+            border: 1px solid var(--border-cyan);
+            color: var(--accent-cyan);
+            padding: 0.55rem 1.2rem;
+            border-radius: 8px;
+            font-family: var(--font-display);
+            font-size: 0.8rem;
+            font-weight: 600;
+            letter-spacing: 1px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            box-shadow: 0 0 10px rgba(0, 242, 254, 0.05);
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        .btn-dashboard-back:hover {
+            border-color: var(--accent-red);
+            color: #fff;
+            box-shadow: var(--glow-red);
+            transform: translateX(-4px);
+        }
+
+        .nav-logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-family: var(--font-display);
+            font-weight: 700;
+            font-size: 1.15rem;
+            color: #fff;
+            text-decoration: none;
+            letter-spacing: 1px;
+        }
+
+        .nav-logo i {
+            color: var(--accent-red);
+            animation: pulse-icon 2s infinite;
+        }
+
+        .nav-controls {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .nav-search {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .nav-search input {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--border-glass);
+            padding: 0.45rem 1rem 0.45rem 2.2rem;
+            border-radius: 20px;
+            color: #fff;
+            width: 180px;
+            font-size: 0.85rem;
+            transition: all 0.3s;
+        }
+
+        .nav-search input:focus {
+            width: 240px;
+            border-color: var(--accent-cyan);
+            outline: none;
+        }
+
+        .nav-search i {
+            position: absolute;
+            left: 0.8rem;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        .nav-btn {
+            background: transparent;
+            border: 1px solid var(--border-glass);
+            color: var(--text-main);
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .nav-btn:hover {
+            border-color: var(--accent-red);
+            box-shadow: var(--glow-red);
+            color: var(--accent-red);
+            transform: translateY(-2px);
+        }
+
+        .lang-select {
+            background: var(--bg-card);
+            border: 1px solid var(--border-glass);
+            color: var(--text-main);
+            padding: 0.4rem 0.6rem;
+            border-radius: 6px;
+            font-family: var(--font-body);
+            font-size: 0.8rem;
+            cursor: pointer;
+        }
+
+        /* ==========================================================================
+           4. EMERGENCY ADVISORY STATUS BANNER
+           ========================================================================== */
+        .alert-banner {
+            margin-top: 75px;
+            background: linear-gradient(90deg, #b91c1c, #450a0a);
+            color: #fff;
+            padding: 0.8rem 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 4px 20px rgba(255, 51, 102, 0.25);
+            font-family: var(--font-display);
+            font-size: 0.85rem;
+            font-weight: 600;
+            letter-spacing: 1px;
+        }
+
+        .alert-left {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+        }
+
+        .alert-left i {
+            animation: flash-blink 1.2s infinite;
+        }
+
+        .timer-box {
+            background: rgba(0,0,0,0.4);
+            padding: 0.3rem 0.8rem;
+            border-radius: 4px;
+            border: 1px solid rgba(255,255,255,0.15);
+        }
+
+        @keyframes flash-blink {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.2; transform: scale(0.95); }
+        }
+
+        /* ==========================================================================
+           5. DASHBOARD HERO HEADER & ANALYTIC METRICS
+           ========================================================================== */
+        .hero {
+            padding: 4.5rem 2rem 3rem;
+            max-width: 1400px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1.2fr 0.8fr;
+            gap: 4rem;
+            align-items: center;
+        }
+
+        .hero-text h1 {
+            font-family: var(--font-display);
+            font-size: 3.8rem;
+            font-weight: 800;
+            line-height: 1.1;
+            margin-bottom: 1.2rem;
+            background: linear-gradient(to right, #ffffff, #fca5a5, var(--accent-red));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero-text p {
+            font-size: 1.15rem;
+            color: var(--text-muted);
+            margin-bottom: 2.2rem;
+            line-height: 1.6;
+        }
+
+        .badge-strip {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.8rem;
+            margin-bottom: 2rem;
+        }
+
+        .metric-badge {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            padding: 0.5rem 1.2rem;
+            border-radius: 30px;
+            font-family: var(--font-display);
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .badge-emergency { background: rgba(255,53,102,0.12); border: 1px solid var(--accent-red); color: var(--accent-red); }
+        .badge-ai { background: rgba(0,242,254,0.12); border: 1px solid var(--accent-cyan); color: var(--accent-cyan); }
+        .badge-time { background: rgba(255,255,255,0.06); border: 1px solid var(--text-muted); color: #fff; }
+
+        .ecg-box {
+            width: 100%;
+            height: 90px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 12px;
+            overflow: hidden;
+            position: relative;
+            border: 1px solid var(--border-glass);
+        }
+
+        .ecg-line {
+            width: 100%; height: 100%;
+        }
+
+        .ecg-trace {
+            stroke: var(--accent-red);
+            stroke-width: 2.5;
+            fill: none;
+            stroke-dasharray: 1200;
+            stroke-dashoffset: 1200;
+            animation: trace-loop 5s linear infinite;
+        }
+
+        @keyframes trace-loop {
+            to { stroke-dashoffset: 0; }
+        }
+
+        .hero-graphic-panel {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        .hud-circle-wrap {
+            width: 360px;
+            height: 360px;
+            border-radius: 50%;
+            border: 2px dashed rgba(255, 51, 102, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            animation: rotate-hud-forward 25s linear infinite;
+        }
+
+        .hud-circle-inner {
+            position: absolute;
+            width: 85%;
+            height: 85%;
+            border-radius: 50%;
+            border: 1px double rgba(0, 242, 254, 0.2);
+            animation: rotate-hud-backward 15s linear infinite;
+        }
+
+        .core-medical-icon {
+            position: absolute;
+            font-size: 6.5rem;
+            color: var(--accent-red);
+            text-shadow: var(--glow-red);
+            animation: heartbeat-scale 2s infinite ease-in-out;
+        }
+
+        @keyframes rotate-hud-forward { to { transform: rotate(360deg); } }
+        @keyframes rotate-hud-backward { to { transform: rotate(-360deg); } }
+        @keyframes heartbeat-scale {
+            0%, 100%, 40% { transform: scale(1); }
+            20% { transform: scale(1.12); text-shadow: 0 0 25px var(--accent-red); }
+            30% { transform: scale(1.05); }
+        }
+
+        /* ==========================================================================
+           6. QUICK MEDICAL REFERENCE CARDS
+           ========================================================================== */
+        .wrapper-main {
+            padding: 3rem 2rem;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .cards-layout-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+            gap: 2rem;
+            margin-bottom: 4.5rem;
+        }
+
+        .info-card-node {
+            padding: 2.2rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .info-card-node::before {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%; width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 51, 102, 0.04), transparent);
+            transition: 0.5s;
+        }
+
+        .info-card-node:hover::before { left: 100%; }
+
+        .info-card-node:hover {
+            transform: translateY(-6px);
+            border-color: var(--accent-red);
+            box-shadow: var(--glow-red);
+        }
+
+        .node-icon-header {
+            font-size: 2.2rem;
+            color: var(--accent-red);
+            margin-bottom: 1.25rem;
+        }
+
+        .info-card-node h3 {
+            font-family: var(--font-display);
+            font-size: 1.25rem;
+            margin-bottom: 0.8rem;
+            letter-spacing: 0.5px;
+        }
+
+        .info-card-node p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+
+        /* ==========================================================================
+           7. SEVERITY & PHYSIOLOGICAL CLASSIFICATIONS
+           ========================================================================== */
+        .toggle-tab-container {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-bottom: 3rem;
+            flex-wrap: wrap;
+        }
+
+        .selector-btn {
+            background: var(--bg-card);
+            border: 1px solid var(--border-glass);
+            color: var(--text-main);
+            padding: 0.8rem 1.6rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: var(--font-display);
+            font-size: 0.85rem;
+            transition: all 0.3s ease;
+        }
+
+        .selector-btn.active, .selector-btn:hover {
+            background: linear-gradient(135deg, var(--accent-red), #991b1b);
+            color: #fff;
+            border-color: transparent;
+            box-shadow: var(--glow-red);
+        }
+
+        .classification-display-box {
+            min-height: 280px;
+            margin-bottom: 4.5rem;
+        }
+
+        .classification-pane {
+            display: none;
+            animation: pane-reveal 0.45s ease forwards;
+        }
+
+        .classification-pane.active {
+            display: grid;
+            grid-template-columns: 1fr 2.2fr;
+            gap: 3rem;
+            align-items: center;
+            padding: 2.5rem;
+        }
+
+        .visual-mockup-graphic {
+            height: 220px;
+            border: 1px dashed var(--border-glass);
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 4rem;
+            color: var(--accent-red);
+            background: rgba(0,0,0,0.2);
+            gap: 1rem;
+        }
+
+        .visual-mockup-graphic span {
+            font-family: var(--font-display);
+            font-size: 0.8rem;
+            letter-spacing: 1px;
+        }
+
+        .pane-details h3 {
+            font-family: var(--font-display);
+            font-size: 1.6rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .pane-meta-strip {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .pane-meta-tag {
+            font-size: 0.75rem;
+            padding: 0.2rem 0.6rem;
+            border-radius: 4px;
+            font-family: var(--font-display);
+            font-weight: 600;
+        }
+
+        .tag-crit { background: rgba(255,51,102,0.15); color: var(--accent-red); }
+        .tag-warn { background: rgba(250,204,21,0.15); color: #facc15; }
+
+        @keyframes pane-reveal {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ==========================================================================
+           8. CLINICAL SYMPTOMS MODULE
+           ========================================================================== */
+        .symptoms-dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 4.5rem;
+        }
+
+        .symptom-card-unit {
+            padding: 1.8rem;
+            border-left: 4px solid var(--accent-cyan);
+        }
+
+        .symptom-card-unit.danger-border {
+            border-left-color: var(--accent-red);
+        }
+
+        .symptom-header-block {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+        }
+
+        .symptom-header-block h4 {
+            font-family: var(--font-display);
+            font-size: 1.1rem;
+        }
+
+        .symptom-header-block i {
+            font-size: 1.3rem;
+            color: var(--accent-cyan);
+        }
+
+        .symptom-card-unit.danger-border .symptom-header-block i {
+            color: var(--accent-red);
+        }
+
+        .symptom-desc {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            line-height: 1.5;
+            margin-bottom: 1rem;
+        }
+
+        .symptom-alert-badge {
+            display: inline-block;
+            font-family: var(--font-display);
+            font-size: 0.65rem;
+            font-weight: 600;
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            background: rgba(0, 242, 254, 0.1);
+            color: var(--accent-cyan);
+        }
+
+        .symptom-card-unit.danger-border .symptom-alert-badge {
+            background: rgba(255, 51, 102, 0.1);
+            color: var(--accent-red);
+        }
+
+        /* ==========================================================================
+           9. SYSTEMIC CRITICAL TIMELINE INTERFACE
+           ========================================================================== */
+        .timeline-spine {
+            position: relative;
+            max-width: 900px;
+            margin: 0 auto 4.5rem;
+            padding: 1.5rem 0;
+        }
+
+        .timeline-spine::before {
+            content: '';
+            position: absolute;
+            left: 50%;
+            top: 0;
+            width: 2px;
+            height: 100%;
+            background: linear-gradient(to bottom, var(--accent-red), var(--accent-cyan));
+            transform: translateX(-50%);
+        }
+
+        .timeline-node-structure {
+            width: 50%;
+            padding: 1rem 2.5rem;
+            position: relative;
+            box-sizing: border-box;
+        }
+
+        .timeline-node-structure:nth-child(odd) {
+            left: 0;
+            text-align: right;
+        }
+
+        .timeline-node-structure:nth-child(even) {
+            left: 50%;
+            text-align: left;
+        }
+
+        .timeline-anchor-dot {
+            position: absolute;
+            top: 1.8rem;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--bg-dark);
+            border: 3px solid var(--accent-red);
+            z-index: 5;
+            transition: background 0.3s;
+        }
+
+        .timeline-node-structure:nth-child(odd) .timeline-anchor-dot { right: -9px; }
+        .timeline-node-structure:nth-child(even) .timeline-anchor-dot { left: -9px; }
+
+        .timeline-card-content {
+            padding: 1.8rem;
+        }
+
+        .timeline-step-id {
+            font-family: var(--font-display);
+            color: var(--accent-red);
+            font-weight: 800;
+            font-size: 1.1rem;
+            margin-bottom: 0.4rem;
+        }
+
+        .timeline-card-content h4 {
+            font-family: var(--font-body);
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+
+        .timeline-node-structure:nth-child(odd) h4 { justify-content: flex-end; }
+
+        .timeline-card-content p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+
+        /* ==========================================================================
+           10. DO'S AND DON'TS CRITICAL SPLIT CONFIGURATION
+           ========================================================================== */
+        .dual-split-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2.5rem;
+            margin-bottom: 4.5rem;
+        }
+
+        .split-column-board {
+            padding: 2.2rem;
+            border-radius: 16px;
+        }
+
+        .split-column-board.dos-theme { border-top: 4px solid var(--accent-green); }
+        .split-column-board.donts-theme { border-top: 4px solid var(--accent-red); }
+
+        .board-header-title {
+            font-family: var(--font-display);
+            font-size: 1.35rem;
+            margin-bottom: 1.8rem;
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+        }
+
+        .dos-theme .board-header-title { color: var(--accent-green); }
+        .donts-theme .board-header-title { color: var(--accent-red); }
+
+        .itemized-list-vector {
+            list-style: none;
+        }
+
+        .itemized-list-vector li {
+            margin-bottom: 1.25rem;
+            display: flex;
+            align-items: flex-start;
+            gap: 0.8rem;
+            line-height: 1.5;
+            font-size: 0.95rem;
+        }
+
+        .itemized-list-vector li i {
+            margin-top: 0.25rem;
+            font-size: 1.1rem;
+        }
+
+        .dos-theme i { color: var(--accent-green); }
+        .donts-theme i { color: var(--accent-red); }
+
+        /* ==========================================================================
+           11. WARNING CONTINGENCY PANELS (RED ALERT MOCK)
+           ========================================================================== */
+        .warning-hud-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 4.5rem;
+        }
+
+        .warning-signal-card {
+            border: 1px solid rgba(255, 51, 102, 0.2);
+            padding: 1.8rem;
+            text-align: center;
+        }
+
+        .warning-signal-card:hover {
+            border-color: var(--accent-red);
+            box-shadow: var(--glow-red);
+            transform: scale(1.02);
+        }
+
+        .warning-signal-card i {
+            color: var(--accent-red);
+            font-size: 2.4rem;
+            margin-bottom: 1.2rem;
+            animation: pulse-icon 1.5s infinite alternate ease-in-out;
+        }
+
+        .warning-signal-card h4 {
+            font-family: var(--font-display);
+            font-size: 1rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .warning-signal-card p {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            line-height: 1.5;
+        }
+
+        .critical-pulse-tag {
+            display: inline-block;
+            background: rgba(255,51,102,0.15);
+            color: var(--accent-red);
+            font-family: var(--font-display);
+            font-size: 0.65rem;
+            padding: 0.25rem 0.6rem;
+            border-radius: 4px;
+            margin-top: 1rem;
+            font-weight: 600;
+        }
+
+        @keyframes pulse-icon {
+            0% { transform: scale(1); opacity: 0.7; }
+            100% { transform: scale(1.08); opacity: 1; text-shadow: 0 0 15px var(--accent-red); }
+        }
+
+        /* ==========================================================================
+           12. CONTROL DASHBOARD OPERATIONS GRID
+           ========================================================================== */
+        .ops-dashboard-panel {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.25rem;
+            margin-bottom: 4.5rem;
+        }
+
+        .ops-trigger-btn {
+            font-family: var(--font-display);
+            font-weight: 600;
+            font-size: 0.85rem;
+            letter-spacing: 0.5px;
+            padding: 1.2rem;
+            border-radius: 12px;
+            border: 1px solid var(--border-glass);
+            background: var(--bg-card);
+            color: #fff;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.75rem;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .ops-trigger-btn:hover {
+            transform: translateY(-4px);
+            border-color: var(--accent-cyan);
+            box-shadow: var(--glow-cyan);
+        }
+
+        .ops-trigger-btn.danger-ops {
+            background: linear-gradient(135deg, #dc2626, #7f1d1d);
+            border-color: transparent;
+            box-shadow: var(--glow-red);
+        }
+
+        .ops-trigger-btn.danger-ops:hover {
+            box-shadow: 0 0 25px rgba(255,51,102,0.7);
+        }
+
+        .ops-trigger-btn::after {
+            content: '';
+            position: absolute;
+            top: 50%; left: 50%;
+            width: 120px; height: 120px;
+            background: rgba(255,255,255,0.15);
+            border-radius: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            opacity: 0;
+            transition: transform 0.5s, opacity 0.5s;
+        }
+
+        .ops-trigger-btn:active::after {
+            transform: translate(-50%, -50%) scale(2);
+            opacity: 1;
+            transition: 0s;
+        }
+
+        /* Recovery Config Cards Grid */
+        .recovery-matrix-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 4.5rem;
+        }
+
+        .recovery-matrix-node {
+            padding: 1.8rem;
+            display: flex;
+            gap: 1.25rem;
+            align-items: center;
+        }
+
+        .recovery-icon-frame {
+            font-size: 1.8rem;
+            color: var(--accent-cyan);
+            background: rgba(0, 242, 254, 0.1);
+            width: 55px; height: 55px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .recovery-info h5 {
+            font-family: var(--font-display);
+            font-size: 1.05rem;
+            margin-bottom: 0.3rem;
+        }
+
+        .recovery-info p {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            line-height: 1.4;
+        }
+
+        /* ==========================================================================
+           13. VIDEO STREAM TRAINING INFRASTRUCTURE
+           ========================================================================== */
+        .video-box-container {
+            position: relative;
+            padding-bottom: 56.25%; /* 16:9 Aspect Ratio */
+            height: 0;
+            overflow: hidden;
+            border-radius: 16px;
+            border: 1px solid var(--border-glass);
+            background: #000;
+            margin-bottom: 4.5rem;
+        }
+
+        .video-mockup-cover {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(rgba(4,6,19,0.5), rgba(4,6,19,0.85)), radial-gradient(circle, rgba(255,51,102,0.15) 0%, transparent 75%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .video-play-hub-btn {
+            width: 85px; height: 85px;
+            border-radius: 50%;
+            background: var(--accent-red);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            color: #fff;
+            box-shadow: var(--glow-red);
+            transition: all 0.3s;
+        }
+
+        .video-mockup-cover:hover .video-play-hub-btn {
+            transform: scale(1.1);
+            box-shadow: 0 0 30px var(--accent-red);
+        }
+
+        .duration-stamp {
+            position: absolute;
+            bottom: 20px; right: 20px;
+            background: rgba(0,0,0,0.75);
+            padding: 0.3rem 0.6rem;
+            border-radius: 4px;
+            font-family: var(--font-display);
+            font-size: 0.75rem;
+            border: 1px solid var(--border-glass);
+        }
+
+        /* ==========================================================================
+           14. GEOLOCATION RADAR MAP & TRIAGE LOGISTICS
+           ========================================================================== */
+        .logistics-layout-wrapper {
+            display: grid;
+            grid-template-columns: 1.3fr 1fr;
+            gap: 2.5rem;
+            margin-bottom: 4.5rem;
+        }
+
+        .radar-map-mock {
+            height: 380px;
+            border-radius: 16px;
+            position: relative;
+            overflow: hidden;
+            border: 1px solid var(--border-cyan);
+            background: #070b1e;
+        }
+
+        .radar-grid-sweep {
+            position: absolute;
+            width: 200%; height: 200%;
+            top: -50%; left: -50%;
+            background: conic-gradient(from 0deg, rgba(0,242,254,0.06) 0deg, transparent 120deg);
+            animation: radar-sweep-loop 7s linear infinite;
+        }
+
+        .radar-target-pin {
+            position: absolute;
+            color: var(--accent-red);
+            font-size: 1.6rem;
+            animation: target-bounce 1.2s infinite alternate ease-in-out;
+        }
+
+        @keyframes radar-sweep-loop { to { transform: rotate(360deg); } }
+        @keyframes target-bounce { to { transform: translateY(-6px); } }
+
+        .logistics-data-column {
+            display: flex;
+            flex-direction: column;
+            gap: 1.2rem;
+        }
+
+        .logistics-facility-card {
+            padding: 1.4rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .facility-title-meta h4 {
+            font-family: var(--font-display);
+            font-size: 1.05rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .facility-title-meta p {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .rating-star-cluster {
+            color: #facc15;
+            font-size: 0.75rem;
+            margin-top: 0.3rem;
+        }
+
+        /* ==========================================================================
+           15. FLOATING HEALTHCARE AI TERMINAL WINDOW
+           ========================================================================== */
+        .ai-terminal-trigger {
+            position: fixed;
+            bottom: 35px; right: 35px;
+            width: 65px; height: 65px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent-red), var(--accent-blue));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 1.6rem;
+            cursor: pointer;
+            z-index: 1000;
+            box-shadow: var(--glow-red);
+            animation: ai-float 3.5s ease-in-out infinite;
+        }
+
+        .ai-pulse-wave-ring {
+            position: absolute;
+            width: 100%; height: 100%;
+            border-radius: 50%;
+            border: 2px solid var(--accent-red);
+            animation: ring-wave-expand 2.5s infinite linear;
+        }
+
+        @keyframes ai-float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-12px); }
+        }
+
+        @keyframes ring-wave-expand {
+            0% { transform: scale(1); opacity: 1; }
+            100% { transform: scale(1.6); opacity: 0; }
+        }
+
+        .ai-chat-console-box {
+            position: fixed;
+            bottom: 115px; right: 35px;
+            width: 400px; height: 520px;
+            z-index: 1000;
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+            animation: console-slide-up 0.35s cubic-bezier(0.25, 0.8, 0.25, 1) forwards;
+        }
+
+        .console-header {
+            padding: 1.2rem;
+            background: linear-gradient(90deg, rgba(15,23,42,0.95), rgba(4,6,19,0.95));
+            border-bottom: 1px solid var(--border-glass);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .console-scroller-body {
+            flex: 1;
+            padding: 1.2rem;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            background: rgba(4, 6, 19, 0.92);
+        }
+
+        .msg-bubble {
+            padding: 0.8rem 1.1rem;
+            border-radius: 14px;
+            max-width: 82%;
+            font-size: 0.9rem;
+            line-height: 1.45;
+        }
+
+        .bubble-system {
+            background: var(--bg-card);
+            border: 1px solid var(--border-glass);
+            align-self: flex-start;
+        }
+
+        .bubble-client {
+            background: var(--accent-red);
+            color: #fff;
+            align-self: flex-end;
+            font-weight: 500;
+        }
+
+        .console-footer {
+            padding: 0.9rem;
+            background: rgba(15,23,42,0.95);
+            border-top: 1px solid var(--border-glass);
+            display: flex;
+            gap: 0.6rem;
+            align-items: center;
+        }
+
+        .console-input {
+            flex: 1;
+            background: rgba(0,0,0,0.4);
+            border: 1px solid var(--border-glass);
+            padding: 0.6rem 1rem;
+            border-radius: 8px;
+            color: #fff;
+            font-family: var(--font-body);
+            font-size: 0.9rem;
+        }
+
+        .console-input:focus { outline: none; border-color: var(--accent-red); }
+
+        .console-action-btn {
+            background: var(--accent-red);
+            border: none;
+            width: 42px; height: 42px;
+            border-radius: 8px;
+            cursor: pointer;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+        }
+
+        .console-action-btn:hover { background: #dc2626; }
+
+        @keyframes console-slide-up {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Accessibility Matrix Footer Sync */
+        .accessibility-hud-bar {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            padding: 1.2rem;
+            background: rgba(0,0,0,0.3);
+            border-top: 1px solid var(--border-glass);
+            font-size: 0.85rem;
+            flex-wrap: wrap;
+        }
+
+        .access-control-node {
+            color: var(--text-muted);
+            cursor: pointer;
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+
+        .access-control-node:hover { color: var(--accent-red); }
+
+        /* ==========================================================================
+           16. FOOTER REGULATORY MATRIX
+           ========================================================================== */
+        footer {
+            border-top: 1px solid var(--border-glass);
+            background: #02030a;
+            padding: 4rem 2rem 1.5rem;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        .footer-grid-layout {
+            max-width: 1400px;
+            margin: 0 auto 3.5rem;
+            display: grid;
+            grid-template-columns: 2fr repeat(2, 1fr);
+            gap: 4rem;
+        }
+
+        .footer-brand h4 {
+            font-family: var(--font-display);
+            color: #fff;
+            margin-bottom: 1.2rem;
+            letter-spacing: 1px;
+        }
+
+        .footer-column h5 {
+            font-family: var(--font-display);
+            color: var(--accent-red);
+            margin-bottom: 1.2rem;
+            font-size: 0.95rem;
+            letter-spacing: 0.5px;
+        }
+
+        .footer-column ul { list-style: none; }
+        .footer-column li { margin-bottom: 0.6rem; }
+        .footer-column a {
+            color: var(--text-muted);
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+        .footer-column a:hover { color: #fff; }
+
+        .footer-base-row {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding-top: 2rem;
+            border-top: 1px solid rgba(255,255,255,0.04);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.8rem;
+        }
+
+        /* ==========================================================================
+           17. RESPONSIVE LAYER ADAPTATION MEDIA QUERIES
+           ========================================================================== */
+        @media (max-width: 1024px) {
+            .hero { grid-template-columns: 1fr; text-align: center; gap: 3rem; }
+            .badge-strip { justify-content: center; }
+            .classification-pane.active { grid-template-columns: 1fr; gap: 2rem; }
+            .timeline-spine::before { left: 30px; }
+            .timeline-node-structure { width: 100%; text-align: left !important; padding-left: 60px; padding-right: 0; }
+            .timeline-anchor-dot { left: 21px !important; }
+            .timeline-node-structure:nth-child(odd) h4 { justify-content: flex-start; }
+            .dual-split-layout { grid-template-columns: 1fr; }
+            .logistics-layout-wrapper { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 768px) {
+            .navbar { padding: 0 1rem; }
+            .nav-brand-text { display: none; }
+            .nav-search { display: none; }
+            .footer-grid-layout { grid-template-columns: 1fr; gap: 2.5rem; }
+            .ai-chat-console-box { width: calc(100vw - 40px); right: 20px; bottom: 95px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Reading Progress Indicator Line -->
+    <div id="progress-bar"></div>
+
+    <!-- HUD Grid Background Elements -->
+    <div class="hud-grid"></div>
+    <div class="siren-pulse"></div>
+
+    <!-- STICKY NAVIGATION BAR WITH BACK-ROUTER BUTTON -->
+    <nav class="navbar">
+        <div class="nav-left">
+            <!-- Premium Back to Dashboard Route Integration -->
+            <button class="btn-dashboard-back" onclick="routeToDashboard()">
+                <i class="fa-solid fa-arrow-left"></i>
+            </button>
+            <a href="#" class="nav-logo">
+                <i class="fa-solid fa-circle-h"></i>
+                <span class="nav-brand-text">FIRST AID GUIDANCE SYSTEM</span>
+            </a>
+        </div>
+        <div class="nav-controls">
+            <div class="nav-search">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" placeholder="Search trauma codes..." aria-label="Search">
+            </div>
+            <select class="lang-select" aria-label="Language Selector">
+                <option value="en">EN (Global)</option>
+                <option value="es">ES (Español)</option>
+                <option value="fr">FR (Français)</option>
+            </select>
+            <button class="nav-btn" title="Toggle System Theme" onclick="toggleSystemTheme()"><i class="fa-solid fa-circle-half-stroke"></i></button>
+            <button class="nav-btn" title="Bookmark This Console" onclick="triggerAlertNotification('Console view bookmarked to user medical workspace profile.')"><i class="fa-solid fa-bookmark"></i></button>
+            <button class="nav-btn" title="Notifications Console"><i class="fa-solid fa-bell"></i></button>
+            <button class="nav-btn" title="User Medical Profile Shield"><i class="fa-solid fa-user-shield"></i></button>
+        </div>
+    </nav>
+
+    <!-- EMERGENCY ALERT BANNER -->
+    <div class="alert-banner">
+        <div class="alert-left">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            <span>CRITICAL RESPONDER STATUS: BLEEDING PROTOCOLS DEPLOYED AND ACTIVE</span>
+        </div>
+        <div class="timer-box">
+            MISSION ELAPSED TIME: <span id="mission-timer">00:00</span>
+        </div>
+    </div>
+
+    <!-- HERO SECTION -->
+    <header class="hero">
+        <div class="hero-text">
+            <div class="badge-strip">
+                <span class="metric-badge badge-emergency"><i class="fa-solid fa-droplet"></i> Priority Alpha Protocol</span>
+                <span class="metric-badge badge-ai"><i class="fa-solid fa-brain"></i> AI Validated Core</span>
+                <span class="metric-badge badge-time"><i class="fa-solid fa-clock"></i> EMS Triage: ~4-7 min</span>
+            </div>
+            <h1>Bleeding First Aid Guide</h1>
+            <p>Master standard clinical maneuvers to systematically control vascular hemorrhage, mitigate localized circulatory shock, and maintain body fluid equilibrium metrics prior to terminal hospital hand-off phases.</p>
+            <div class="ecg-box">
+                <svg class="ecg-line" viewBox="0 0 500 90">
+                    <path class="ecg-trace" d="M 0 45 L 150 45 L 160 25 L 170 65 L 180 45 L 280 45 L 290 15 L 300 75 L 310 45 L 500 45" />
+                </svg>
+            </div>
+        </div>
+        <div class="hero-graphic-panel">
+            <div class="hud-circle-wrap">
+                <div class="hud-circle-inner"></div>
+            </div>
+            <i class="fa-solid fa-kit-medical core-medical-icon"></i>
+        </div>
+    </header>
+
+    <main class="wrapper-main">
+        <!-- QUICK INFORMATION CARDS -->
+        <h2 class="section-title">Quick Information Matrix</h2>
+        <div class="cards-layout-grid">
+            <div class="info-card-node glass-panel">
+                <i class="fa-solid fa-heart-pulse node-icon-header"></i>
+                <h3>What is Bleeding?</h3>
+                <p>The escape of vital blood volume from cardiovascular channels due to traumatic lacerations, vascular wall ruptures, or deep compound wounds.</p>
+            </div>
+            <div class="info-card-node glass-panel">
+                <i class="fa-solid fa-layer-group node-icon-header"></i>
+                <h3>Hemorrhage Classes</h3>
+                <p>Categorized by fluid source mechanics ranging from slow capillary leakage to swift, multi-bar internal high-pressure arterial spraying events.</p>
+            </div>
+            <div class="info-card-node glass-panel">
+                <i class="fa-solid fa-triangle-exclamation node-icon-header"></i>
+                <h3>Emergency Risk Level</h3>
+                <p>Unmanaged volume loss prompts hypovolemic shock status, tissue hypoxia, multi-system cellular failure, and final metabolic arrest vectors.</p>
+            </div>
+            <div class="info-card-node glass-panel">
+                <i class="fa-solid fa-hand-holding-medical node-icon-header"></i>
+                <h3>Immediate First Action</h3>
+                <p>Enforce continuous, unbroken structural manual compression over the lesion profile until deep clot structures aggregate natively.</p>
+            </div>
+            <div class="info-card-node glass-panel">
+                <i class="fa-solid fa-shield-cat node-icon-header"></i>
+                <h3>Prevention Protocols</h3>
+                <p>Utilize robust physical engineering guards, protective work apparel sets, and standard safety operational templates across high-risk spaces.</p>
+            </div>
+            <div class="info-card-node glass-panel">
+                <i class="fa-solid fa-phone-volume node-icon-header"></i>
+                <h3>Emergency Contact</h3>
+                <p>Instantly flag structural system routing dispatch operators to establish active geographic routing coordinates for emergency medical vehicles.</p>
+            </div>
+        </div>
+
+        <!-- SEVERITY CLASSIFICATION MODULE -->
+        <h2 class="section-title">Hemorrhage Severity Classifications</h2>
+        <div class="toggle-tab-container">
+            <button class="selector-btn active" onclick="togglePaneView(event, 'minor')">Minor</button>
+            <button class="selector-btn" onclick="togglePaneView(event, 'moderate')">Moderate</button>
+            <button class="selector-btn" onclick="togglePaneView(event, 'severe')">Severe</button>
+            <button class="selector-btn" onclick="togglePaneView(event, 'internal')">Internal</button>
+            <button class="selector-btn" onclick="togglePaneView(event, 'arterial')">Arterial</button>
+            <button class="selector-btn" onclick="togglePaneView(event, 'venous')">Venous</button>
+        </div>
+        <div class="classification-display-box glass-panel">
+            <div id="minor" class="classification-pane active">
+                <div class="visual-mockup-graphic"><i class="fa-solid fa-bandage"></i><span>CAP_01</span></div>
+                <div class="pane-details">
+                    <div class="pane-meta-strip"><span class="pane-meta-tag tag-warn">PRIORITY LOW</span></div>
+                    <h3>Minor Capillary Bleeding</h3>
+                    <p style="color: var(--text-muted); line-height: 1.6;">Slow, steady oozing blood flow limited to surface skin layers. The fluid typically self-regulates within minutes as coagulation cascades activate naturally. Standard response involves cleansing and a simple protective bandage covering.</p>
+                </div>
+            </div>
+            <div id="moderate" class="classification-pane">
+                <div class="visual-mockup-graphic" style="color: var(--accent-blue);"><i class="fa-solid fa-notes-medical"></i><span>VEN_02</span></div>
+                <div class="pane-details">
+                    <div class="pane-meta-strip"><span class="pane-meta-tag tag-warn">PRIORITY MED</span></div>
+                    <h3>Moderate Tissue Laceration</h3>
+                    <p style="color: var(--text-muted); line-height: 1.6;">Continuous fluid flow crossing deeper dermal boundaries. Requires deliberate compression dressings to support localized platelet clotting factors and protect raw regional cell systems.</p>
+                </div>
+            </div>
+            <div id="severe" class="classification-pane">
+                <div class="visual-mockup-graphic" style="color: var(--accent-red);"><i class="fa-solid fa-droplet"></i><span>CRIT_03</span></div>
+                <div class="pane-details">
+                    <div class="pane-meta-strip"><span class="pane-meta-tag tag-crit">CRITICAL SEVERITY</span></div>
+                    <h3>Severe Major Hemorrhage</h3>
+                    <p style="color: var(--text-muted); line-height: 1.6;">Rapid, high-volume fluid ejection risking catastrophic systemic volume decline. Immediate implementation of emergency tactical field dressings or specialized tourniquets is strictly required to avert core shock vectors.</p>
+                </div>
+            </div>
+            <div id="internal" class="classification-pane">
+                <div class="visual-mockup-graphic"><i class="fa-solid fa-person-rays"></i><span>INT_04</span></div>
+                <div class="pane-details">
+                    <div class="pane-meta-strip"><span class="pane-meta-tag tag-crit">URGENT EVAL</span></div>
+                    <h3>Internal Cavity Bleeding</h3>
+                    <p style="color: var(--text-muted); line-height: 1.6;">Concealed vascular breakdown pooling fluids within internal thoracic or abdominal zones. Look out for external bruising patterns, rigid abdominal distensions, and rapid drops in blood pressure.</p>
+                </div>
+            </div>
+            <div id="arterial" class="classification-pane">
+                <div class="visual-mockup-graphic" style="color: var(--accent-red);"><i class="fa-solid fa-burst"></i><span>ART_05</span></div>
+                <div class="pane-details">
+                    <div class="pane-meta-strip"><span class="pane-meta-tag tag-crit">MAX DISPATCH</span></div>
+                    <h3>High-Pressure Arterial Spraying</h3>
+                    <p style="color: var(--text-muted); line-height: 1.6;">Bright red, oxygenated blood pumping out in sync with cardiac contractions. This is a severe threat where critical fluid volume can deplete within brief windows if manual pressure is lost.</p>
+                </div>
+            </div>
+            <div id="venous" class="classification-pane">
+                <div class="visual-mockup-graphic" style="color: var(--accent-blue);"><i class="fa-solid fa-dna"></i><span>VNE_06</span></div>
+                <div class="pane-details">
+                    <div class="pane-meta-strip"><span class="pane-meta-tag tag-warn">PRIORITY HIGH</span></div>
+                    <h3>Venous Steady Flow</h3>
+                    <p style="color: var(--text-muted); line-height: 1.6;">Dark red, deoxygenated blood moving in a continuous, heavy stream. Lacks high-pressure pulse mechanics but remains capable of significant systemic depletion if left unmanaged.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- CLINICAL SYMPTOMS CLUSTER -->
+        <h2 class="section-title">Clinical Symptoms Directory</h2>
+        <div class="symptoms-dashboard-grid">
+            <div class="symptom-card-unit glass-panel">
+                <div class="symptom-header-block"><h4>Continuous Blood Loss</h4><i class="fa-solid fa-tint"></i></div>
+                <p class="symptom-desc">Fluid flows completely past simple structural barriers without displaying typical signs of clotting control.</p>
+                <span class="symptom-alert-badge">EVALUATE FLOW</span>
+            </div>
+            <div class="symptom-card-unit glass-panel danger-border">
+                <div class="symptom-header-block"><h4>Deep Complex Wound</h4><i class="fa-solid fa-scissors"></i></div>
+                <p class="symptom-desc">Exposed structural tissue profiles or muscle layer separation requiring professional closure adjustments.</p>
+                <span class="symptom-alert-badge">SURGICAL RISK</span>
+            </div>
+            <div class="symptom-card-unit glass-panel">
+                <div class="symptom-header-block"><h4>Regional Swelling</h4><i class="fa-solid fa-circle-nodes"></i></div>
+                <p class="symptom-desc">Rapid fluid retention indicating potential internal vascular containment failures.</p>
+                <span class="symptom-alert-badge">MONITOR LAYER</span>
+            </div>
+            <div class="symptom-card-unit glass-panel danger-border">
+                <div class="symptom-header-block"><h4>Pale Dermal Layers</h4><i class="fa-solid fa-user-ninja"></i></div>
+                <p class="symptom-desc">Skin turns cold, clammy, and distinctly pale as central regulatory networks adjust blood distribution.</p>
+                <span class="symptom-alert-badge">SHOCK RADAR</span>
+            </div>
+            <div class="symptom-card-unit glass-panel danger-border">
+                <div class="symptom-header-block"><h4>Weak Radial Pulse</h4><i class="fa-solid fa-heart-crack"></i></div>
+                <p class="symptom-desc">A fast but thready wrist pulse signal, tracking drops in stroke volume parameters.</p>
+                <span class="symptom-alert-badge">HEMODYNAMIC DROP</span>
+            </div>
+            <div class="symptom-card-unit glass-panel">
+                <div class="symptom-header-block"><h4>Cognitive Dizziness</h4><i class="fa-solid fa-spinner"></i></div>
+                <p class="symptom-desc">Lightheaded states emerging from reduction profiles in central cerebral blood delivery.</p>
+                <span class="symptom-alert-badge">CNS WARNING</span>
+            </div>
+            <div class="symptom-card-unit glass-panel">
+                <div class="symptom-header-block"><h4>Rapid Breathing</h4><i class="fa-solid fa-wind"></i></div>
+                <p class="symptom-desc">The system accelerates breath cycles to compensate for lower red blood cell gas transfer metrics.</p>
+                <span class="symptom-alert-badge">HYPOXIA DEFENSE</span>
+            </div>
+            <div class="symptom-card-unit glass-panel danger-border">
+                <div class="symptom-header-block"><h4>Signs of Shock</h4><i class="fa-solid fa-skull"></i></div>
+                <p class="symptom-desc">System-wide collapse indicators including cold limbs, dull eyes, and altered consciousness states.</p>
+                <span class="symptom-alert-badge">TERMINAL THREAT</span>
+            </div>
+        </div>
+
+        <!-- INTERACTIVE FIRST AID TIMELINE -->
+        <h2 class="section-title">Critical Step-By-Step Response Timeline</h2>
+        <div class="timeline-spine">
+            <div class="timeline-node-structure">
+                <div class="timeline-anchor-dot"></div>
+                <div class="timeline-card-content glass-panel">
+                    <div class="timeline-step-id">STEP 01</div>
+                    <h4><i class="fa-solid fa-eye"></i> Assess & Calm</h4>
+                    <p>Verify overall scene safety. Reassure the patient to help modulate stress-induced adrenaline and systemic heart rate accelerations.</p>
+                </div>
+            </div>
+            <div class="timeline-node-structure">
+                <div class="timeline-anchor-dot"></div>
+                <div class="timeline-card-content glass-panel cyan-mod">
+                    <div class="timeline-step-id" style="color: var(--accent-cyan);">STEP 02</div>
+                    <h4><i class="fa-solid fa-hand-gloves"></i> Antiseptic Shield</h4>
+                    <p>Don nitrile safety gloves if accessible to protect the open wound site against immediate pathogen introduction variables.</p>
+                </div>
+            </div>
+            <div class="timeline-node-structure">
+                <div class="timeline-anchor-dot"></div>
+                <div class="timeline-card-content glass-panel">
+                    <div class="timeline-step-id">STEP 03</div>
+                    <h4><i class="fa-solid fa-hand-holding-flat"></i> Direct Pressure</h4>
+                    <p>Apply firm, direct mechanical force over the lesion focal point using a sterile dressing panel or pristine cloth materials.</p>
+                </div>
+            </div>
+            <div class="timeline-node-structure">
+                <div class="timeline-anchor-dot"></div>
+                <div class="timeline-card-content glass-panel cyan-mod">
+                    <div class="timeline-step-id" style="color: var(--accent-cyan);">STEP 04</div>
+                    <h4><i class="fa-solid fa-hourglass-half"></i> Sustain Pressure</h4>
+                    <p>Maintain consistent manual pressure without lifting the compress pad to allow structural clot formations to develop underneath.</p>
+                </div>
+            </div>
+            <div class="timeline-node-structure">
+                <div class="timeline-anchor-dot"></div>
+                <div class="timeline-card-content glass-panel">
+                    <div class="timeline-step-id">STEP 05</div>
+                    <h4><i class="fa-solid fa-turn-up"></i> Anatomical Elevation</h4>
+                    <p>Raise the bleeding structural limb above the patient's heart level when safe to decrease local gravitational fluid pressures.</p>
+                </div>
+            </div>
+            <div class="timeline-node-structure">
+                <div class="timeline-anchor-dot"></div>
+                <div class="timeline-card-content glass-panel cyan-mod">
+                    <div class="timeline-step-id" style="color: var(--accent-cyan);">STEP 06</div>
+                    <h4><i class="fa-solid fa-layer-group"></i> Layered Dressing</h4>
+                    <p>If fluid bleeds through the initial dressing layer, apply fresh packing directly on top without removing underlying matrix layers.</p>
+                </div>
+            </div>
+            <div class="timeline-node-structure">
+                <div class="timeline-anchor-dot"></div>
+                <div class="timeline-card-content glass-panel">
+                    <div class="timeline-step-id">STEP 07</div>
+                    <h4><i class="fa-solid fa-wave-square"></i> Monitor Shock Matrix</h4>
+                    <p>Track cognitive focus levels, skin surface temperature, and peripheral vascular refill delays to watch for early shock onset.</p>
+                </div>
+            </div>
+            <div class="timeline-node-structure">
+                <div class="timeline-anchor-dot"></div>
+                <div class="timeline-card-content glass-panel cyan-mod">
+                    <div class="timeline-step-id" style="color: var(--accent-cyan);">STEP 08</div>
+                    <h4><i class="fa-solid fa-phone-corridor"></i> Dispatch Routing</h4>
+                    <p>If bleeding volume remains unmanaged past 10 minutes of direct compression, instantly activate emergency response units.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- DO'S AND DON'TS -->
+        <h2 class="section-title">Operational Do's and Don'ts</h2>
+        <div class="dual-split-layout">
+            <div class="split-column-board glass-panel dos-theme">
+                <div class="board-header-title"><i class="fa-solid fa-square-check"></i> PROVEN DIRECT DO'S</div>
+                <ul class="itemized-list-vector">
+                    <li><i class="fa-solid fa-circle-check"></i> Apply firm direct mechanical force immediately over the lesion zone.</li>
+                    <li><i class="fa-solid fa-circle-check"></i> Keep the injured individual completely horizontal and insulated for temperature stability.</li>
+                    <li><i class="fa-solid fa-circle-check"></i> Elevate the targeted limb above heart profiles when fracture variants are absent.</li>
+                    <li><i class="fa-solid fa-circle-check"></i> Utilize pristine sterile dressings to minimize contamination risks.</li>
+                    <li><i class="fa-solid fa-circle-check"></i> Flag emergency services early if fluid streams show arterial spraying signs.</li>
+                </ul>
+            </div>
+            <div class="split-column-board glass-panel donts-theme">
+                <div class="board-header-title"><i class="fa-solid fa-square-xmark"></i> CRITICAL SYSTEM DON'TS</div>
+                <ul class="itemized-list-vector">
+                    <li><i class="fa-solid fa-circle-xmark"></i> Never pull out deeply embedded objects; support them structurally in place.</li>
+                    <li><i class="fa-solid fa-circle-xmark"></i> Avoid removing saturated dressings, as this can disrupt newly formed clots.</li>
+                    <li><i class="fa-solid fa-circle-xmark"></i> Do not press over suspect fracture profiles to avoid compounding internal displacements.</li>
+                    <li><i class="fa-solid fa-circle-xmark"></i> Never treat heavy fluid loss lightly; even slow streams can exhaust safe limits.</li>
+                    <li><i class="fa-solid fa-circle-xmark"></i> Avoid delaying medical dispatch under the assumption that bleeding will control itself.</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- HIGH EMERGENCY WARNING SIGNALS -->
+        <h2 class="section-title" style="background: linear-gradient(135deg, #fff 40%, var(--accent-red)); -webkit-background-clip: text;">High Danger Warnings</h2>
+        <div class="warning-hud-row">
+            <div class="warning-signal-card glass-panel">
+                <i class="fa-solid fa-biohazard"></i>
+                <h4>Uncontrolled Pouring</h4>
+                <p>Heavy fluid loss that continues through multiple compression dressings without reducing speed.</p>
+                <span class="critical-pulse-tag">CRITICAL PROTOCOL</span>
+            </div>
+            <div class="warning-signal-card glass-panel">
+                <i class="fa-solid fa-volcano"></i>
+                <h4>Spurting Jet Streams</h4>
+                <p>High-pressure arterial breaching spraying red fluids rapidly. Requires urgent care.</p>
+                <span class="critical-pulse-tag">IMMEDIATE HAZARD</span>
+            </div>
+            <div class="warning-signal-card glass-panel">
+                <i class="fa-solid fa-crutch"></i>
+                <h4>Deep Jagged Openings</h4>
+                <p>Large lacerations exposing underlying internal muscle frameworks or bone matrices.</p>
+                <span class="critical-pulse-tag">SURGICAL CLOSURE</span>
+            </div>
+            <div class="warning-signal-card glass-panel">
+                <i class="fa-solid fa-brain-circuit"></i>
+                <h4>Loss of Consciousness</h4>
+                <p>Patient stops responding to external sound cues, tracking rapid central volume depletion.</p>
+                <span class="critical-pulse-tag">LIFE SYSTEM RISK</span>
+            </div>
+        </div>
+
+        <!-- OPERATIONS CONTROL & EMERGENCY ACTION PANEL -->
+        <h2 class="section-title">Emergency Action Panel</h2>
+        <div class="ops-dashboard-panel">
+            <button class="ops-trigger-btn danger-ops" onclick="triggerAlertNotification('Establishing priority call link to 911 dispatch nodes... Line opening.')">
+                <i class="fa-solid fa-phone"></i> CALL AMBULANCE
+            </button>
+            <button class="ops-trigger-btn danger-ops" onclick="triggerAlertNotification('Broadcasting emergency digital SOS signals with active telemetry payload data...')">
+                <i class="fa-solid fa-satellite-dish"></i> EMERGENCY SOS
+            </button>
+            <button class="ops-trigger-btn" onclick="scrollToTargetAnchor('hospitals-section-anchor')">
+                <i class="fa-solid fa-map-location-dot"></i> NEARBY HOSPITALS
+            </button>
+            <button class="ops-trigger-btn" onclick="triggerAlertNotification('Live system geographic positioning matrix encrypted and shared with dispatcher networks.')">
+                <i class="fa-solid fa-share-nodes"></i> SHARE LIVE POSITION
+            </button>
+            <button class="ops-trigger-btn" onclick="triggerAlertNotification('Trauma console guide cache updated. Guide file available offline.')">
+                <i class="fa-solid fa-download"></i> SAVE OFFLINE DATA
+            </button>
+            <button class="ops-trigger-btn" onclick="window.print()">
+                <i class="fa-solid fa-print"></i> PRINT INSTRUCTIONS
+            </button>
+        </div>
+
+        <!-- RECOVERY AND WORKSPACE MONITOR CARDS -->
+        <h3 style="font-family: var(--font-display); margin-bottom: 1.5rem; color: var(--accent-cyan); letter-spacing: 0.5px;">Long-Term Recovery Management</h3>
+        <div class="recovery-matrix-grid">
+            <div class="recovery-matrix-node glass-panel">
+                <div class="recovery-icon-frame"><i class="fa-solid fa-soap"></i></div>
+                <div class="recovery-info">
+                    <h5>Maintain Dressing Hygiene</h5>
+                    <p>Clean around lesion sites gently using antiseptic solutions to prevent secondary bacterial entry.</p>
+                </div>
+            </div>
+            <div class="recovery-matrix-node glass-panel">
+                <div class="recovery-icon-frame"><i class="fa-solid fa-rotate"></i></div>
+                <div class="recovery-info">
+                    <h5>Regular Wrap Swaps</h5>
+                    <p>Change external protective layers consistently, checking underlying tissue health markers.</p>
+                </div>
+            </div>
+            <div class="recovery-matrix-node glass-panel">
+                <div class="recovery-icon-frame"><i class="fa-solid fa-virus-slash"></i></div>
+                <div class="recovery-info">
+                    <h5>Infection Detection</h5>
+                    <p>Watch for red streaks, localized heat development, or unusual fluids indicating early infection tracking.</p>
+                </div>
+            </div>
+            <div class="recovery-matrix-node glass-panel">
+                <div class="recovery-icon-frame"><i class="fa-solid fa-glass-water"></i></div>
+                <div class="recovery-info">
+                    <h5>System Hydration Control</h5>
+                    <p>Drink clear electrolyte fluids to help rebuild cellular baseline volumes safely.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIDEOMETRIC INSTRUCTIONAL STREAM -->
+        <h2 class="section-title">Educational Demonstration Stream</h2>
+        <div class="video-box-container">
+            <div class="video-mockup-cover" onclick="this.innerHTML='<iframe src=\'https://www.youtube.com/embed/NxO5LvgqZo0?autoplay=1\' style=\'position:absolute;top:0;left:0;width:100%;height:100%;border:0;\' allow=\'autoplay; encrypted-media\' allowfullscreen></iframe>'">
+                <div class="video-play-hub-btn"><i class="fa-solid fa-play"></i></div>
+                <h4 style="margin-top: 1.5rem; font-family: var(--font-display); font-weight: 600;">Initialize Hemorrhage Control Training Stream</h4>
+                <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 0.4rem;">Establishes real-time media connection to instructional first aid video asset</p>
+                <div class="duration-stamp">DURATION: 04:12</div>
+            </div>
+        </div>
+
+        <!-- GEOLOCATION LOGISTICS & HOSPITAL MAP RADAR -->
+        <section id="hospitals-section-anchor">
+            <h2 class="section-title">Regional Trauma Support Centers</h2>
+            <div class="logistics-layout-wrapper">
+                <div class="radar-map-mock">
+                    <div class="radar-grid-sweep"></div>
+                    <div class="radar-target-pin" style="top: 35%; left: 42%;"><i class="fa-solid fa-hospital-user"></i></div>
+                    <div class="radar-target-pin" style="top: 60%; left: 75%; color: var(--accent-cyan);"><i class="fa-solid fa-crosshairs"></i></div>
+                    <div style="position: absolute; bottom: 12px; left: 12px; font-family: var(--font-display); font-size: 0.7rem; background: rgba(0,0,0,0.7); padding: 0.3rem 0.6rem; border-radius: 4px; border: 1px solid var(--border-cyan);">RADAR HUD STREAM STATUS: BALANCED</div>
+                </div>
+                <div class="logistics-data-column">
+                    <div class="logistics-facility-card glass-panel">
+                        <div class="facility-title-meta">
+                            <h4>City Level-1 Emergency Trauma</h4>
+                            <p>Distance: 1.8 km | Queue Metric: Nominal</p>
+                            <div class="rating-star-cluster"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star-half"></i></div>
+                        </div>
+                        <button class="nav-btn" onclick="triggerAlertNotification('Calculating efficient navigation track vectors to City Level-1 Emergency Trauma...')"><i class="fa-solid fa-diamond-turn-right"></i></button>
+                    </div>
+                    <div class="logistics-facility-card glass-panel">
+                        <div class="facility-title-meta">
+                            <h4>General Urgent Care Hub</h4>
+                            <p>Distance: 4.2 km | Queue Metric: Moderate Delay</p>
+                            <div class="rating-star-cluster"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-regular fa-star"></i></div>
+                        </div>
+                        <button class="nav-btn" onclick="triggerAlertNotification('Calculating efficient navigation track vectors to General Urgent Care Hub...')"><i class="fa-solid fa-diamond-turn-right"></i></button>
+                    </div>
+                    <div class="logistics-facility-card glass-panel">
+                        <div class="facility-title-meta">
+                            <h4>St. Mary Trauma Facility</h4>
+                            <p>Distance: 6.7 km | Queue Metric: Minimal</p>
+                            <div class="rating-star-cluster"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i></div>
+                        </div>
+                        <button class="nav-btn" onclick="triggerAlertNotification('Calculating efficient navigation track vectors to St. Mary Trauma Facility...')"><i class="fa-solid fa-diamond-turn-right"></i></button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- FLOATING INTERACTIVE AI HEALTHCARE VOICE/TEXT CORE -->
+    <div class="ai-terminal-trigger" onclick="toggleAIChatConsoleWindow()" title="Open Live AI Diagnostics Terminal">
+        <div class="ai-pulse-wave-ring"></div>
+        <i class="fa-solid fa-robot"></i>
+    </div>
+
+    <!-- AI CHAT TERMINAL POPUP WINDOW -->
+    <div id="ai-chat-console-popup" class="ai-chat-console-box glass-panel">
+        <div class="console-header">
+            <div style="display: flex; align-items: center; gap: 0.6rem;">
+                <i class="fa-solid fa-network-wired" style="color: var(--accent-red); animation: pulse-icon 2s infinite alternate;"></i>
+                <span style="font-family: var(--font-display); font-size: 0.8rem; font-weight: 600; letter-spacing: 0.5px;">MED-CORE HEMO_AI v5.0</span>
+            </div>
+            <button onclick="toggleAIChatConsoleWindow()" style="background: transparent; border: none; color: #fff; cursor: pointer; font-size: 1.1rem;"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div id="console-chat-scroller" class="console-scroller-body">
+            <div class="msg-bubble bubble-system">
+                Diagnostic core linked. Describe bleeding symptoms, fluid output profiles, or injury origins for personalized direct first aid guidance support paths.
+            </div>
+        </div>
+        <div class="console-footer">
+            <button class="nav-btn" title="Toggle Audio input voice wave" style="width: 36px; height: 36px; flex-shrink: 0;" onclick="triggerVoiceWaveSimulation()"><i class="fa-solid fa-microphone"></i></button>
+            <input type="text" id="terminal-user-query-input" class="console-input" placeholder="Enter trauma parameters..." onkeydown="if(event.key === 'Enter') dispatchUserConsoleMessage()">
+            <button class="console-action-btn" onclick="dispatchUserConsoleMessage()"><i class="fa-solid fa-paper-plane"></i></button>
+        </div>
+    </div>
+
+    <!-- ACCESSIBILITY RETAINER PANEL -->
+    <div class="accessibility-hud-bar">
+        <div>ACCESSIBILITY INTERACTION PROTOCOLS:</div>
+        <div class="access-control-node" onclick="shiftGlobalTextScale(1)">Increase Font Scale <i class="fa-solid fa-text-height"></i></div>
+        <div class="access-control-node" onclick="shiftGlobalTextScale(-1)">Normalize Font Scale</div>
+        <div class="access-control-node" onclick="executeAudioSynthesisSpeechLoop()">Audio Synthesis Readout <i class="fa-solid fa-volume-high"></i></div>
+    </div>
+
+    <!-- FOOTER SYSTEM ARCHITECTURE -->
+    <footer>
+        <div class="footer-grid-layout">
+            <div class="footer-brand">
+                <h4>FIRST AID GUIDANCE PLATFORM</h4>
+                <p style="font-size: 0.85rem; line-height: 1.65;">Providing cross-platform, high-fidelity real-time diagnostic guidance matrices, anatomical stabilization checklists, and secure routing protocols for managing high-severity incident responses.</p>
+            </div>
+            <div class="footer-column">
+                <h5>Platform Protocols</h5>
+                <ul>
+                    <li><a href="#">Fracture Matrix Suite</a></li>
+                    <li><a href="#">Thermal Burn Modules</a></li>
+                    <li><a href="#">Cardiac Arrest Systems</a></li>
+                    <li><a href="#">Toxicology Response Units</a></li>
+                </ul>
+            </div>
+            <div class="footer-column">
+                <h5>Regulatory Shield</h5>
+                <ul>
+                    <li><a href="#">Clinical Review Panel</a></li>
+                    <li><a href="#">Privacy Framework Laws</a></li>
+                    <li><a href="#">Data Encryption Policies</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer-base-row">
+            <div>© 2026 Emergency First Aid Guidance System. Configured for optimized emergency response readiness.</div>
+            <div style="color: var(--accent-red); font-family: var(--font-display); font-size: 0.75rem; letter-spacing: 0.5px;"><i class="fa-solid fa-shield-halved"></i> CLIENT DATA LINK ENCRYPTED</div>
+        </div>
+    </footer>
+    <script>
+        // Back Button Routing Logic
+        function routeToDashboard() {
+            // Checks browser history stack size to choose appropriate navigation pathway
+            if (window.history.length > 1) {
+                window.history.back();
+            } else {
+                // Secure web context redirect fallback strategy
+                triggerAlertNotification("History path empty. Rerouting safely to home system dashboard root node architecture...");
+            }
+        }
+
+        // Active Mission Response Counter Loop
+        let timelineCounterSeconds = 0;
+        const timerTextPlaceholder = document.getElementById('mission-timer');
+        setInterval(() => {
+            timelineCounterSeconds++;
+            const computedMinutes = Math.floor(timelineCounterSeconds / 60).toString().padStart(2, '0');
+            const computedSeconds = (timelineCounterSeconds % 60).toString().padStart(2, '0');
+            timerTextPlaceholder.textContent = `${computedMinutes}:${computedSeconds}`;
+        }, 1000);
+
+        // Scroll Progression Line Tracking
+        window.addEventListener('scroll', () => {
+            const currentScrollTop = document.body.scrollTop || document.documentElement.scrollTop;
+            const fullScrollHeight = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            const scrollPercentageRatio = (currentScrollTop / fullScrollHeight) * 100;
+            document.getElementById('progress-bar').style.width = scrollPercentageRatio + '%';
+        });
+
+        // Tab Selection Content Controller
+        function togglePaneView(event, classificationId) {
+            const contextualParent = event.target.closest('main');
+            contextualParent.querySelectorAll('.selector-btn').forEach(button => button.classList.remove('active'));
+            contextualParent.querySelectorAll('.classification-pane').forEach(panel => panel.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(classificationId).classList.add('active');
+        }
+
+        // AI Conversation Overlay Window Display Toggle
+        function toggleAIChatConsoleWindow() {
+            const TargetConsoleBox = document.getElementById('ai-chat-console-popup');
+            TargetConsoleBox.style.display = (TargetConsoleBox.style.display === 'flex') ? 'none' : 'flex';
+        }
+
+        // Simulates Microphone Voice Recognition Feature
+        function triggerVoiceWaveSimulation() {
+            const inputField = document.getElementById('terminal-user-query-input');
+            inputField.value = "Detecting high velocity spurting wound parameters...";
+            triggerAlertNotification("AI audio sampler listening. Input voice wave frequencies converted to structured text elements.");
+        }
+
+        // Client Diagnostic Chat Submission Dispatch Handler
+        function dispatchUserConsoleMessage() {
+            const inputElement = document.getElementById('terminal-user-query-input');
+            const userSanitizedText = inputElement.value.trim();
+            if (!userSanitizedText) return;
+
+            const scrollerContainerBody = document.getElementById('console-chat-scroller');
+
+            // Build Client Message Component Node
+            const clientBubbleNode = document.createElement('div');
+            clientBubbleNode.className = 'msg-bubble bubble-client';
+            clientBubbleNode.textContent = userSanitizedText;
+            scrollerContainerBody.appendChild(clientBubbleNode);
+            inputElement.value = '';
+
+            // Generate System Diagnostic Feedback Simulation
+            setTimeout(() => {
+                const systemResponseBubbleNode = document.createElement('div');
+                systemResponseBubbleNode.className = 'msg-bubble bubble-system';
+                systemResponseBubbleNode.textContent = "Parameters received. High-velocity arterial flow patterns suspected. Deploy active manual pressure immediately. Do not release pressure to check the wound status until automated triage units verify stability metrics.";
+                scrollerContainerBody.appendChild(systemResponseBubbleNode);
+                scrollerContainerBody.scrollTop = scrollerContainerBody.scrollHeight;
+            }, 800);
+        }
+
+        // Global UI Color Profile Scheme Swapping
+        function toggleSystemTheme() {
+            const identifiedActiveTheme = document.documentElement.getAttribute('data-theme');
+            const setTargetTheme = (identifiedActiveTheme === 'light') ? 'dark' : 'light';
+            document.documentElement.setAttribute('data-theme', setTargetTheme);
+        }
+
+        // Accessibility Text Scaling Controller
+        let currentBodyScaleFactor = 1.0;
+        function shiftGlobalTextScale(actionDirection) {
+            currentBodyScaleFactor += (actionDirection * 0.08);
+            // Confines scale multiplier factors strictly within stable presentation envelopes
+            currentBodyScaleFactor = Math.max(0.85, Math.min(currentBodyScaleFactor, 1.35));
+            document.body.style.fontSize = `${currentBodyScaleFactor}rem`;
+        }
+
+        // Text-To-Speech Accessibility Scripting Loop
+        function executeAudioSynthesisSpeechLoop() {
+            if ('speechSynthesis' in window) {
+                const globalReadoutParagraphText = "Hemorrhage Guidance System. First step. Apply firm continuous direct pressure using sterile dressings over the target wound segment profile until clots aggregate.";
+                const preparedSpeechUtterance = new SpeechSynthesisUtterance(globalReadoutParagraphText);
+                window.speechSynthesis.speak(preparedSpeechUtterance);
+            } else {
+                alert("Speech synthesis capabilities remain unextended across this browser's engine configuration layout.");
+            }
+        }
+
+        // Standard Alert Notification Interface Modal Wrapper
+        function triggerAlertNotification(informationalMessage) {
+            alert(`[SYSTEM DASHBOARD HUD NOTIFICATION]:\n${informationalMessage}`);
+        }
+
+        // Viewport Target Element Scroll Anchor Utility Function
+        function scrollToTargetAnchor(elementTargetId) {
+            document.getElementById(elementTargetId).scrollIntoView({ behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>

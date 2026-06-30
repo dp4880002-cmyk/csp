@@ -1,0 +1,1504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Airway Rescue HUD - First Aid Guidance System</title>
+    <!-- Google Fonts: Poppins for UI, Orbitron for Tech/HUD readouts -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --bg-dark: #030712;
+            --card-glass: rgba(17, 24, 39, 0.7);
+            --border-glass: rgba(255, 255, 255, 0.08);
+            --text-primary: #f3f4f6;
+            --text-secondary: #9ca3af;
+            --emergency-red: #ef4444;
+            --emergency-glow: rgba(239, 68, 68, 0.4);
+            --cyan-glow: #06b6d4;
+            --cyan-glow-rgba: rgba(6, 182, 212, 0.4);
+            --blue-glow: #3b82f6;
+            --green-success: #10b981;
+            --warning-orange: #f97316;
+            --font-hud: 'Orbitron', sans-serif;
+            --font-sans: 'Poppins', sans-serif;
+        }
+
+        .light-mode {
+            --bg-dark: #f0f2f5;
+            --card-glass: rgba(255, 255, 255, 0.85);
+            --border-glass: rgba(0, 0, 0, 0.08);
+            --text-primary: #111827;
+            --text-secondary: #4b5563;
+            --emergency-red: #dc2626;
+            --cyan-glow: #0891b2;
+            --blue-glow: #2563eb;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            scroll-behavior: smooth;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-primary);
+            font-family: var(--font-sans);
+            overflow-x: hidden;
+            transition: background-color 0.3s ease, color 0.3s ease;
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(6, 182, 212, 0.15) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(239, 68, 68, 0.1) 0px, transparent 50%),
+                linear-gradient(rgba(255,255,255,0.01) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.01) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 30px 30px, 30px 30px;
+        }
+
+        /* Reading Progress Indicator */
+        #progress-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--cyan-glow), var(--emergency-red));
+            width: 0%;
+            z-index: 2000;
+            transition: width 0.1s ease;
+        }
+
+        /* Glassmorphism utility */
+        .glass-panel {
+            background: var(--card-glass);
+            border: 1px solid var(--border-glass);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-radius: 16px;
+            padding: 24px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .glass-panel:hover {
+            border-color: rgba(255, 255, 255, 0.15);
+            box-shadow: 0 10px 30px -10px rgba(0,0,0,0.5);
+        }
+
+        /* Sticky Navigation Bar */
+        nav {
+            position: sticky;
+            top: 0;
+            width: 100%;
+            z-index: 1000;
+            background: rgba(3, 7, 18, 0.8);
+            border-bottom: 1px solid var(--border-glass);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 4%;
+        }
+
+        .nav-left {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .back-btn {
+            background: none;
+            border: 1px solid var(--border-glass);
+            color: var(--text-primary);
+            padding: 8px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .back-btn:hover {
+            background: rgba(255,255,255,0.1);
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-family: var(--font-hud);
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+        .logo-area i {
+            color: var(--emergency-red);
+            animation: pulse-slow 2s infinite;
+        }
+
+        .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .nav-icon {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 1.2rem;
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 50%;
+            transition: 0.2s;
+        }
+
+        .nav-icon:hover {
+            color: var(--text-primary);
+            background: rgba(255,255,255,0.05);
+        }
+
+        /* Accessibility Toolbar */
+        .accessibility-bar {
+            background: rgba(17, 24, 39, 0.9);
+            border-bottom: 1px solid var(--border-glass);
+            display: flex;
+            justify-content: flex-end;
+            gap: 15px;
+            padding: 6px 4%;
+            font-size: 0.85rem;
+        }
+
+        .acc-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+        }
+        .acc-btn:hover { color: var(--cyan-glow); }
+
+        /* Emergency Flash Banner */
+        .emergency-banner {
+            background: linear-gradient(90deg, #b91c1c, #ef4444, #b91c1c);
+            background-size: 200% auto;
+            animation: pulse-banner 3s linear infinite;
+            color: white;
+            text-align: center;
+            padding: 10px;
+            font-family: var(--font-hud);
+            font-weight: 700;
+            font-size: 0.9rem;
+            letter-spacing: 1px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+        }
+
+        /* Container & Main Layout Grid */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 24px 4%;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 32px;
+        }
+
+        @media (min-width: 1024px) {
+            .container {
+                grid-template-columns: 2fr 1fr;
+            }
+            .full-width-section {
+                grid-column: span 2;
+            }
+        }
+
+        /* Hero Section Component */
+        .hero-section {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 24px;
+            align-items: center;
+        }
+
+        @media (min-width: 768px) {
+            .hero-section { grid-template-columns: 1.2fr 0.8fr; }
+        }
+
+        .hero-text h1 {
+            font-family: var(--font-hud);
+            font-size: 2.5rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            background: linear-gradient(135deg, #fff 30%, var(--text-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 12px;
+        }
+
+        .hero-text p {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+            margin-bottom: 24px;
+            line-height: 1.6;
+        }
+
+        .hud-metrics {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        .metric-tile {
+            background: rgba(255,255,255,0.03);
+            border-left: 3px solid var(--cyan-glow);
+            padding: 12px;
+            border-radius: 0 8px 8px 0;
+        }
+        .metric-tile.danger { border-left-color: var(--emergency-red); }
+
+        .metric-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+            font-family: var(--font-hud);
+        }
+
+        .metric-value {
+            font-size: 1.1rem;
+            font-weight: bold;
+            font-family: var(--font-hud);
+            margin-top: 4px;
+        }
+
+        /* Interactive Animated Lungs Graphic */
+        .lungs-graphic-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            height: 250px;
+        }
+
+        .airway-pulse {
+            width: 160px;
+            height: 160px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(239,68,68,0.2) 0%, transparent 70%);
+            position: absolute;
+            animation: ecg-beat 1.5s infinite;
+        }
+
+        .lungs-svg {
+            width: 140px;
+            height: 140px;
+            fill: none;
+            stroke: var(--cyan-glow);
+            stroke-width: 2;
+            filter: drop-shadow(0 0 8px var(--cyan-glow));
+            z-index: 2;
+        }
+
+        /* Overview Quick Info Cards Grid */
+        .overview-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-top: 16px;
+        }
+
+        .overview-card {
+            border-top: 4px solid var(--blue-glow);
+        }
+        .overview-card.priority { border-top-color: var(--emergency-red); }
+        .overview-card.warning { border-top-color: var(--warning-orange); }
+
+        .card-header-icon {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 12px;
+            font-family: var(--font-hud);
+            font-weight: 700;
+        }
+
+        .card-header-icon i {
+            font-size: 1.5rem;
+            color: var(--cyan-glow);
+        }
+        .priority i { color: var(--emergency-red); }
+
+        /* Interactive Symptoms Panel */
+        .section-title {
+            font-family: var(--font-hud);
+            font-size: 1.5rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .section-title span {
+            width: 8px;
+            height: 20px;
+            background: var(--cyan-glow);
+            display: inline-block;
+        }
+
+        .symptoms-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+        }
+
+        .symptom-card {
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .symptom-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 0 15px var(--cyan-glow-rgba);
+        }
+
+        .symptom-card.critical:hover {
+            box-shadow: 0 0 15px var(--emergency-glow);
+        }
+
+        .badge {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            font-size: 0.65rem;
+            font-family: var(--font-hud);
+            padding: 2px 6px;
+            border-radius: 4px;
+            text-transform: uppercase;
+        }
+
+        .badge.bg-red { background: rgba(239,68,68,0.2); color: var(--emergency-red); border: 1px solid var(--emergency-red); }
+        .badge.bg-orange { background: rgba(249,115,22,0.2); color: var(--warning-orange); border: 1px solid var(--warning-orange); }
+
+        /* Severity Detection Comparison Panel */
+        .severity-panel {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+
+        @media(min-width: 768px) {
+            .severity-panel { grid-template-columns: 1fr 1fr; }
+        }
+
+        .severity-card {
+            background: linear-gradient(145deg, rgba(17,24,39,0.8), rgba(3,7,18,0.9));
+            border-radius: 16px;
+            padding: 24px;
+            border: 2px solid transparent;
+        }
+
+        .severity-card.partial { border-color: rgba(16, 185, 129, 0.3); }
+        .severity-card.complete { border-color: rgba(239, 68, 68, 0.4); background: linear-gradient(145deg, rgba(28,10,10,0.8), rgba(3,7,18,0.9)); }
+
+        .severity-status-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-family: var(--font-hud);
+            margin-bottom: 20px;
+        }
+
+        .status-pill {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            font-weight: 700;
+        }
+        .status-pill.green { background: rgba(16,185,129,0.2); color: var(--green-success); }
+        .status-pill.red { background: rgba(239,68,68,0.2); color: var(--emergency-red); animation: pulse-slow 1s infinite alternate; }
+
+        .check-list {
+            list-style: none;
+        }
+
+        .check-list li {
+            margin-bottom: 12px;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            font-size: 0.95rem;
+        }
+
+        .check-list li i { margin-top: 3px; }
+        .partial .check-list li i { color: var(--green-success); }
+        .complete .check-list li i { color: var(--emergency-red); }
+
+        /* Animated Response Timeline System */
+        .timeline {
+            position: relative;
+            padding-left: 32px;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 12px;
+            top: 0;
+            height: 100%;
+            width: 2px;
+            background: linear-gradient(to bottom, var(--green-success), var(--warning-orange), var(--emergency-red));
+        }
+
+        .timeline-item {
+            position: relative;
+            margin-bottom: 24px;
+        }
+
+        .timeline-node {
+            position: absolute;
+            left: -32px;
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: var(--bg-dark);
+            border: 2px solid var(--cyan-glow);
+            color: var(--cyan-glow);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: var(--font-hud);
+            font-size: 0.8rem;
+            font-weight: 700;
+            z-index: 5;
+        }
+
+        .timeline-item.active .timeline-node {
+            background: var(--emergency-red);
+            border-color: white;
+            color: white;
+            box-shadow: 0 0 10px var(--emergency-red);
+        }
+
+        /* Heimlich Maneuver Visualizer Component */
+        .visualizer-container {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+        @media(min-width: 768px) {
+            .visualizer-container { grid-template-columns: 1fr 1.2fr; }
+        }
+
+        .heimlich-demo-box {
+            height: 280px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            border: 1px dashed var(--border-glass);
+            overflow: hidden;
+        }
+
+        .maneuver-graphic {
+            width: 100px;
+            height: 150px;
+            border: 2px solid var(--cyan-glow);
+            border-radius: 20px;
+            position: relative;
+            display: flex;
+            justify-content: center;
+        }
+
+        .fist-indicator {
+            width: 30px;
+            height: 30px;
+            background: var(--emergency-red);
+            border-radius: 50%;
+            position: absolute;
+            top: 60px;
+            box-shadow: 0 0 15px var(--emergency-red);
+            animation: thrust-motion 1.5s infinite ease-in-out;
+        }
+
+        .thrust-arrow {
+            position: absolute;
+            top: 25px;
+            font-size: 1.5rem;
+            color: var(--cyan-glow);
+            animation: arrow-move 1.5s infinite ease-in-out;
+        }
+
+        /* CPR Quick Access Card */
+        .cpr-card {
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.15) 0%, rgba(17, 24, 39, 0.8) 100%);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            position: relative;
+        }
+
+        .cpr-pulse-ring {
+            width: 60px;
+            height: 60px;
+            border: 2px solid var(--emergency-red);
+            border-radius: 50%;
+            position: absolute;
+            right: 30px;
+            top: 30px;
+            animation: ecg-beat 1s infinite linear;
+        }
+
+        .cpr-btn {
+            background: var(--emergency-red);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-family: var(--font-hud);
+            font-weight: 700;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 16px;
+        }
+
+        .cpr-btn:hover {
+            transform: scale(1.03);
+            box-shadow: 0 0 20px var(--emergency-glow);
+        }
+
+        /* Do's & Don'ts Dynamic Matrix */
+        .matrix-container {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+        @media(min-width: 768px) {
+            .matrix-container { grid-template-columns: 1fr 1fr; }
+        }
+
+        .matrix-box { padding: 20px; border-radius: 12px; }
+        .matrix-box.dos { background: rgba(16, 185, 129, 0.05); border: 1px solid rgba(16, 185, 129, 0.2); }
+        .matrix-box.donts { background: rgba(239, 68, 68, 0.05); border: 1px solid rgba(239, 68, 68, 0.2); }
+
+        .matrix-box h4 {
+            font-family: var(--font-hud);
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .dos h4 { color: var(--green-success); }
+        .donts h4 { color: var(--emergency-red); }
+
+        .matrix-list { list-style: none; }
+        .matrix-list li { margin-bottom: 10px; font-size: 0.9rem; display: flex; gap: 8px; align-items: center;}
+
+        /* Video Section UI */
+        .video-wrapper {
+            position: relative;
+            padding-bottom: 56.25%; /* 16:9 aspect ratio */
+            height: 0;
+            border-radius: 12px;
+            overflow: hidden;
+            background: #000;
+            border: 1px solid var(--border-glass);
+        }
+
+        .video-placeholder {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.8)), url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 24 24" fill="none" stroke="%2306b6d4" stroke-width="1"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/></svg>') no-repeat center;
+            background-size: cover;
+            cursor: pointer;
+        }
+
+        .play-btn {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background: var(--cyan-glow);
+            color: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            padding-left: 5px;
+            transition: 0.3s;
+            box-shadow: 0 0 20px var(--cyan-glow);
+        }
+
+        .video-placeholder:hover .play-btn {
+            transform: scale(1.1);
+            background: white;
+        }
+
+        /* Right Sidebar Emergency Action Panel */
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .action-panel-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+        }
+
+        .action-btn {
+            width: 100%;
+            padding: 16px;
+            border-radius: 10px;
+            border: 1px solid var(--border-glass);
+            background: rgba(255,255,255,0.02);
+            color: var(--text-primary);
+            font-family: var(--font-hud);
+            font-weight: 700;
+            text-transform: uppercase;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            position: relative;
+            overflow: hidden;
+            transition: 0.2s;
+        }
+
+        .action-btn i { font-size: 1.2rem; transition: 0.2s; }
+
+        .action-btn.pulse-danger {
+            background: rgba(239, 68, 68, 0.1);
+            border-color: var(--emergency-red);
+            color: var(--emergency-red);
+        }
+
+        .action-btn.pulse-danger:hover {
+            background: var(--emergency-red);
+            color: white;
+            box-shadow: 0 0 20px var(--emergency-glow);
+        }
+
+        .action-btn.pulse-cyan {
+            background: rgba(6, 182, 212, 0.1);
+            border-color: var(--cyan-glow);
+            color: var(--cyan-glow);
+        }
+
+        .action-btn.pulse-cyan:hover {
+            background: var(--cyan-glow);
+            color: #000;
+            box-shadow: 0 0 20px var(--cyan-glow-rgba);
+        }
+
+        .action-btn:hover:not(.pulse-danger):not(.pulse-cyan) {
+            background: rgba(255,255,255,0.08);
+            transform: translateX(4px);
+        }
+
+        /* Ripple Effect */
+        .ripple {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            transform: scale(0);
+            animation: ripple-effect 0.6s linear;
+            pointer-events: none;
+        }
+
+        /* Mini-Map Simulator UI */
+        .map-simulator {
+            height: 180px;
+            background: #111827;
+            border-radius: 12px;
+            border: 1px solid var(--border-glass);
+            position: relative;
+            overflow: hidden;
+            background-image: radial-gradient(var(--border-glass) 1px, transparent 0);
+            background-size: 16px 16px;
+        }
+
+        .map-radar-line {
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--cyan-glow), transparent);
+            position: absolute;
+            top: 0;
+            animation: scan-radar 4s infinite linear;
+        }
+
+        .map-pin {
+            position: absolute;
+            color: var(--emergency-red);
+            font-size: 1.2rem;
+            animation: pulse-slow 1s infinite alternate;
+        }
+
+        /* Floating AI Emergency Assistant */
+        .ai-assistant-fab {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: var(--cyan-glow);
+            color: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            cursor: pointer;
+            z-index: 1500;
+            box-shadow: 0 0 20px var(--cyan-glow-rgba);
+            transition: 0.3s;
+        }
+
+        .ai-assistant-fab:hover { transform: scale(1.1) rotate(15deg); }
+
+        .ai-chat-window {
+            position: fixed;
+            bottom: 100px;
+            right: 30px;
+            width: 360px;
+            height: 480px;
+            z-index: 1500;
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+            border: 1px solid rgba(6, 182, 212, 0.3);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.6);
+        }
+
+        .ai-chat-header {
+            background: rgba(6, 182, 212, 0.15);
+            padding: 16px;
+            font-family: var(--font-hud);
+            font-weight: 700;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-glass);
+        }
+
+        .ai-chat-messages {
+            flex-grow: 1;
+            padding: 16px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            font-size: 0.9rem;
+        }
+
+        .msg { padding: 10px 14px; border-radius: 8px; max-width: 85%; line-height: 1.4; }
+        .msg.system { background: rgba(255,255,255,0.05); align-self: flex-start; border-left: 3px solid var(--cyan-glow); }
+        .msg.user { background: var(--cyan-glow); color: #000; align-self: flex-end; font-weight: 500; }
+
+        .ai-chat-input-area {
+            padding: 12px;
+            border-top: 1px solid var(--border-glass);
+            display: flex;
+            gap: 8px;
+        }
+
+        .ai-input {
+            flex-grow: 1;
+            background: rgba(0,0,0,0.3);
+            border: 1px solid var(--border-glass);
+            color: white;
+            padding: 8px 12px;
+            border-radius: 6px;
+            outline: none;
+            font-family: inherit;
+        }
+
+        .ai-send-btn {
+            background: var(--cyan-glow);
+            border: none;
+            color: #000;
+            width: 36px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        /* Countdown Timer Widget */
+        .timer-display {
+            font-family: var(--font-hud);
+            font-size: 2rem;
+            color: var(--emergency-red);
+            text-shadow: 0 0 10px var(--emergency-glow);
+            text-align: center;
+            font-weight: 900;
+            margin: 10px 0;
+        }
+
+        /* General Animations */
+        @keyframes pulse-banner {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        @keyframes pulse-slow {
+            0% { opacity: 0.4; }
+            100% { opacity: 1; }
+        }
+
+        @keyframes ecg-beat {
+            0% { transform: scale(0.95); opacity: 0.5; }
+            50% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(0.95); opacity: 0.5; }
+        }
+
+        @keyframes thrust-motion {
+            0% { transform: translateY(0) scale(1); }
+            30% { transform: translateY(-25px) scale(1.2); }
+            50% { transform: translateY(-25px) scale(1.2); }
+            100% { transform: translateY(0) scale(1); }
+        }
+
+        @keyframes arrow-move {
+            0% { transform: translateY(5px); opacity: 0.3; }
+            50% { transform: translateY(-10px); opacity: 1; }
+            100% { transform: translateY(5px); opacity: 0.3; }
+        }
+
+        @keyframes scan-radar {
+            0% { top: 0; }
+            100% { top: 100%; }
+        }
+
+        @keyframes ripple-effect {
+            to { transform: scale(4); opacity: 0; }
+        }
+
+        /* Footer design */
+        footer {
+            margin-top: 60px;
+            border-top: 1px solid var(--border-glass);
+            padding: 30px 4%;
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+        }
+
+        .footer-brand {
+            font-family: var(--font-hud);
+            color: var(--text-primary);
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Top Reading Progress Indicator -->
+    <div id="progress-bar"></div>
+
+    <!-- Accessibility Configuration Controls -->
+    <div class="accessibility-bar">
+        <button class="acc-btn" onclick="adjustFont(1)" title="Increase Font Size"><i class="fas fa-text-height"></i> A+</button>
+        <button class="acc-btn" onclick="adjustFont(-1)" title="Decrease Font Size"><i class="fas fa-text-height"></i> A-</button>
+        <button class="acc-btn" onclick="toggleVoiceMode()" id="voice-toggle-btn" title="Toggle Screen Voice Assistant"><i class="fas fa-volume-mute"></i> Voice Assistance</button>
+        <button class="acc-btn" id="lang-btn" onclick="toggleLanguage()"><i class="fas fa-globe"></i> EN</button>
+    </div>
+
+    <!-- Sticky Navigation Framework -->
+    <nav>
+        <div class="nav-left">
+            <a href="dashboard.html" class="back-btn" title="Return to Core Application"><i class="fas fa-arrow-left"></i></a>
+            <div class="logo-area">
+                <i class="fas fa-heartbeat"></i>
+                <span id="app-title">FIRST AID ARU</span>
+            </div>
+        </div>
+        <div class="nav-right">
+            <button class="nav-icon" onclick="triggerSearch()" title="Search Protocols"><i class="fas fa-search"></i></button>
+            <button class="nav-icon" onclick="triggerAlert('System active. 0 outstanding system notifications.')" title="Alert Broadcast Logs"><i class="fas fa-bell"></i></button>
+            <button class="nav-icon" onclick="toggleThemeMode()" id="theme-toggle" title="Switch Interface Visual Archetype"><i class="fas fa-moon"></i></button>
+            <button class="nav-icon" onclick="triggerAlert('User Control Console Restricted in Guest Node mode.')" title="Account Settings Architecture"><i class="fas fa-user-circle"></i></button>
+        </div>
+    </nav>
+
+    <!-- Critical Operational Airway Banner -->
+    <div class="emergency-banner">
+        <span><i class="fas fa-exclamation-triangle"></i> CRITICAL CRISIS ARCHETYPE: ACTIVE CHOKING EVENT</span>
+        <span class="desktop-only">|</span>
+        <span>EXECUTE INTERVENTION SEQUENCES IMMEDIATELY</span>
+    </div>
+
+    <!-- Primary Layout Grid Architecture -->
+    <div class="container">
+        
+        <!-- MAIN INSTRUCTION COLUMN -->
+        <main class="sidebar" style="gap: 32px;">
+            
+            <!-- Hero Dashboard Analytics Node -->
+            <section class="glass-panel hero-section">
+                <div class="hero-text">
+                    <span class="badge bg-red" style="position: static; display: inline-block; margin-bottom: 10px;">
+                        <i class="fas fa-radiation"></i> Immediate Threat Level 5
+                    </span>
+                    <h1 id="hero-heading">Choking Emergency Guide</h1>
+                    <p id="hero-sub">Recognize choking immediately and provide life-saving first aid until professional medical help arrives. Time-to-intervention dictates neural structural survivability profiles.</p>
+                    
+                    <div class="hud-metrics">
+                        <div class="metric-tile danger">
+                            <div class="metric-label">Airway Obstruction</div>
+                            <div class="metric-value" id="airway-status-val">UNVERIFIED</div>
+                        </div>
+                        <div class="metric-tile">
+                            <div class="metric-label">AI Recommendation</div>
+                            <div class="metric-value" style="color: var(--cyan-glow); font-size:0.9rem;">ASSESS SYMPTOMS</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Animated Physical Vector Metric Model -->
+                <div class="lungs-graphic-container">
+                    <div class="airway-pulse"></div>
+                    <svg class="lungs-svg" viewBox="0 0 24 24">
+                        <path d="M12 2v7m0 0c0 1.5-1.5 3-3.5 3S5 10.5 5 9V7m7 2c0 1.5 1.5 3 3.5 3s3.5-1.5 3.5-3V7" stroke-linecap="round"/>
+                        <path d="M8.5 12c-2 0-4.5 1.5-4.5 5s2 5 4.5 5 3.5-2 3.5-5-1.5-5-3.5-5zm7 0c2 0 4.5 1.5 4.5 5s-2 5-4.5 5-3.5-2-3.5-5 1.5-5 3.5-5z" />
+                    </svg>
+                </div>
+            </section>
+
+            <!-- Diagnostic Quick Assessment Panel -->
+            <section class="glass-panel">
+                <div class="section-title"><span></span><h3 id="section-overview">Physiological Overview</h3></div>
+                <div class="overview-grid">
+                    <div class="glass-panel overview-card priority">
+                        <div class="card-header-icon"><i class="fas fa-biohazard"></i><span>What is Choking?</span></div>
+                        <p style="font-size: 0.9rem; color: var(--text-secondary);">Mechanical blockage of the respiratory passage preventing airflow to the cerebral matrix.</p>
+                    </div>
+                    <div class="glass-panel overview-card warning">
+                        <div class="card-header-icon"><i class="fas fa-hourglass-start"></i><span>Survival Importance</span></div>
+                        <p style="font-size: 0.9rem; color: var(--text-secondary);">Brain injury commences within 4 to 6 minutes of complete oxidative suspension.</p>
+                    </div>
+                    <div class="glass-panel overview-card">
+                        <div class="card-header-icon"><i class="fas fa-phone-alt"></i><span>Emergency Trigger</span></div>
+                        <p style="font-size: 0.9rem; color: var(--text-secondary);">If victim presents complete obstruction, activate emergency response nodes instantly.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Interactive Symptoms Matrix Dashboard -->
+            <section class="glass-panel">
+                <div class="section-title"><span></span><h3 id="section-symptoms">Symptom Diagnostic Telemetry</h3></div>
+                <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 16px;">Select symptomatic profiles detected on target to update clinical guidance streams:</p>
+                
+                <div class="symptoms-grid">
+                    <div class="glass-panel symptom-card critical" onclick="toggleSymptom(this, 'complete')">
+                        <span class="badge bg-red">Critical</span>
+                        <div class="card-header-icon"><i class="fas fa-volume-mute"></i></div>
+                        <h4 style="font-size:1rem; margin-bottom:4px;">Inability to Speak</h4>
+                        <p style="font-size:0.8rem; color:var(--text-secondary);">Vocal cords lack required air translation dynamics.</p>
+                    </div>
+
+                    <div class="glass-panel symptom-card critical" onclick="toggleSymptom(this, 'complete')">
+                        <span class="badge bg-red">Critical</span>
+                        <div class="card-header-icon"><i class="fas fa-hands"></i></div>
+                        <h4 style="font-size:1rem; margin-bottom:4px;">Universal Sign</h4>
+                        <p style="font-size:0.8rem; color:var(--text-secondary);">Clutching the cervical throat region instinctively.</p>
+                    </div>
+
+                    <div class="glass-panel symptom-card" onclick="toggleSymptom(this, 'partial')">
+                        <span class="badge bg-orange">Moderate</span>
+                        <div class="card-header-icon"><i class="fas fa-head-side-cough"></i></div>
+                        <h4 style="font-size:1rem; margin-bottom:4px;">Forceful Coughing</h4>
+                        <p style="font-size:0.8rem; color:var(--text-secondary);">Airway retains fractional clear channels.</p>
+                    </div>
+
+                    <div class="glass-panel symptom-card critical" onclick="toggleSymptom(this, 'complete')">
+                        <span class="badge bg-red">Critical</span>
+                        <div class="card-header-icon"><i class="fas fa-palette"></i></div>
+                        <h4 style="font-size:1rem; margin-bottom:4px;">Cyanosis</h4>
+                        <p style="font-size:0.8rem; color:var(--text-secondary);">Blue coloration profiles manifested on lips/digits.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Severity Detection Panel -->
+            <section class="glass-panel">
+                <div class="section-title"><span></span><h3 id="section-severity">Obstruction Differential Identification</h3></div>
+                <div class="severity-panel">
+                    <div class="severity-card partial" id="panel-partial">
+                        <div class="severity-status-header">
+                            <h4 style="font-family: var(--font-hud);">PARTIAL OBSTRUCTION</h4>
+                            <span class="status-pill green">Stable Monitoring</span>
+                        </div>
+                        <ul class="check-list">
+                            <li><i class="fas fa-check-circle"></i> Retains vocalization capabilities</li>
+                            <li><i class="fas fa-check-circle"></i> Capable of high-velocity coughing mechanics</li>
+                            <li><i class="fas fa-exclamation-circle"></i> <strong>Protocol:</strong> Encourage high-velocity coughing. Do NOT execute thrust matrices.</li>
+                        </ul>
+                    </div>
+
+                    <div class="severity-card complete" id="panel-complete">
+                        <div class="severity-status-header">
+                            <h4 style="font-family: var(--font-hud);">COMPLETE OBSTRUCTION</h4>
+                            <span class="status-pill red">Immediate Danger</span>
+                        </div>
+                        <ul class="check-list">
+                            <li><i class="fas fa-times-circle"></i> Zero auditable sonic projection capabilities</li>
+                            <li><i class="fas fa-times-circle"></i> Silent or ineffective respiratory attempts</li>
+                            <li><i class="fas fa-exclamation-triangle"></i> <strong>Protocol:</strong> Deploy emergency manual clearance maneuvers instantly.</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Dynamic Procedural Timeline -->
+            <section class="glass-panel">
+                <div class="section-title"><span></span><h3 id="section-steps">Clinical Execution Flow Architecture</h3></div>
+                <div class="timeline">
+                    <div class="timeline-item active" id="step1">
+                        <div class="timeline-node">1</div>
+                        <h4 style="font-family: var(--font-hud); margin-bottom:4px;">Verify Patient Airway Severity Matrix</h4>
+                        <p style="font-size:0.9rem; color:var(--text-secondary);">Query: "Are you choking?" If target nods and cannot articulate spoken audio files, cross reference into complete blockage loop configurations.</p>
+                    </div>
+                    <div class="timeline-item" id="step2">
+                        <div class="timeline-node">2</div>
+                        <h4 style="font-family: var(--font-hud); margin-bottom:4px;">Administer Interscapular Back Blow Sequences</h4>
+                        <p style="font-size:0.9rem; color:var(--text-secondary);">Position forward tilt parameters. Support torso network. Deliver five severe linear strikes between the scapula zones utilizing heel architectures of your palm.</p>
+                    </div>
+                    <div class="timeline-item" id="step3">
+                        <div class="timeline-node">3</div>
+                        <h4 style="font-family: var(--font-hud); margin-bottom:4px;">Initiate Abdominal Thrust Matrix (Heimlich)</h4>
+                        <p style="font-size:0.9rem; color:var(--text-secondary);">Encircle waist from rear node positions. Position closed-fist structural interfaces directly over epigastric locations. Deliver intense interior-superior vectors.</p>
+                    </div>
+                    <div class="timeline-item" id="step4">
+                        <div class="timeline-node">4</div>
+                        <h4 style="font-family: var(--font-hud); margin-bottom:4px;">Transition to Advanced Cardiopulmonary Resuscitation (CPR)</h4>
+                        <p style="font-size:0.9rem; color:var(--text-secondary);">If structural structural integrity fails and patient transitions into comatose states, safely lower to floor architectures. Commencing 30 compression cycles immediately.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Visual Heimlich Explanatory Interface -->
+            <section class="glass-panel">
+                <div class="section-title"><span></span><h3 id="section-heimlich">Abdominal Kinetic Vector Configuration</h3></div>
+                <div class="visualizer-container">
+                    <div class="heimlich-demo-box">
+                        <div class="thrust-arrow"><i class="fas fa-long-arrow-alt-up"></i></div>
+                        <div class="maneuver-graphic">
+                            <div class="fist-indicator"></div>
+                        </div>
+                        <span style="font-size: 0.7rem; font-family: var(--font-hud); margin-top:12px; color:var(--cyan-glow);">VECTOR: INWARD & UPWARD MOTION</span>
+                    </div>
+                    <div>
+                        <h4 style="font-family:var(--font-hud); margin-bottom:10px;">Intervention Mechanics</h4>
+                        <p style="font-size:0.9rem; color:var(--text-secondary); margin-bottom:12px;">Kinetic thrust trajectories simulate artificial diaphragmatic spasms, elevating intrathoracic atmospheric readings to forcefully eject structural debris from subglottic regions.</p>
+                        <div class="glass-panel matrix-box donts" style="padding:12px;">
+                            <span style="font-weight:bold; font-size:0.8rem; font-family:var(--font-hud); color:var(--emergency-red);"><i class="fas fa-exclamation-triangle"></i> ANATOMICAL EXCLUSION EXCEPTION</span>
+                            <p style="font-size:0.85rem; margin-top:4px;">If target exhibits manifest gestational profiles (pregnancy) or extreme geometric torso configurations, shift thrust focal location upward directly onto the thoracic sternal architecture.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Cardiopulmonary Resuscitation Hyperlink Module -->
+            <section class="glass-panel cpr-card">
+                <div class="cpr-pulse-ring"></div>
+                <h3 style="font-family:var(--font-hud); margin-bottom:6px;"><i class="fas fa-heartbeat"></i> Emergency System Shift: Patient Unresponsive</h3>
+                <p style="font-size:0.95rem; max-width:80%;">If complete airway failure induces neurological blackout states, transition into emergency cardiac support loops instantly.</p>
+                <button class="cpr-btn" onclick="triggerAlert('Transitioning layout tracking matrix to Cardiopulmonary Resuscitation HUD Framework...')">Initialize CPR HUD <i class="fas fa-angle-double-right"></i></button>
+            </section>
+
+            <!-- Behavioral Operations Matrix (Do's & Don'ts) -->
+            <section class="glass-panel">
+                <div class="section-title"><span></span><h3 id="section-behavior">Operational Behavioral Guidelines</h3></div>
+                <div class="matrix-container">
+                    <div class="matrix-box dos">
+                        <h4><i class="fas fa-check-circle"></i> Mandated Protocols</h4>
+                        <ul class="matrix-list">
+                            <li><i class="fas fa-check"></i> Actively support and reassure target throughout event</li>
+                            <li><i class="fas fa-check"></i> Monitor spatial respiratory depth constants</li>
+                            <li><i class="fas fa-check"></i> Dispatch secondary responder agents to clear paths</li>
+                        </ul>
+                    </div>
+                    <div class="matrix-box donts">
+                        <h4><i class="fas fa-times-circle"></i> Prohibited Protocols</h4>
+                        <ul class="matrix-list">
+                            <li><i class="fas fa-times"></i> Do NOT execute blind digital oral cavity sweeping</li>
+                            <li><i class="fas fa-times"></i> Do NOT introduce liquids into the target airway</li>
+                            <li><i class="fas fa-times"></i> Do NOT leave target unsupervised at any point</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Prevention Matrix Component -->
+            <section class="glass-panel">
+                <div class="section-title"><span></span><h3 id="section-prevention">Proactive Prophylactic Directives</h3></div>
+                <ul class="check-list" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap:12px;">
+                    <li><i class="fas fa-shield-alt" style="color:var(--cyan-glow);"></i> Fragment solid nutrition into manageable dimensions.</li>
+                    <li><i class="fas fa-shield-alt" style="color:var(--cyan-glow);"></i> Evacuate small mechanical hardware from developmental zones.</li>
+                    <li><i class="fas fa-shield-alt" style="color:var(--cyan-glow);"></i> Maintain sedentary position profiles throughout mastication.</li>
+                </ul>
+            </section>
+
+            <!-- Cinematic Educational Instruction Simulation Frame -->
+            <section class="glass-panel">
+                <div class="section-title"><span></span><h3 id="section-video">Dynamic Telemetry Video Reference</h3></div>
+                <div class="video-wrapper">
+                    <div class="video-placeholder" onclick="triggerAlert('Initializing low-latency high-definition medical streaming array from asset cluster...')">
+                        <div class="play-btn"><i class="fas fa-play"></i></div>
+                        <span style="font-family:var(--font-hud); margin-top:16px; font-weight:700; letter-spacing:1px;">LOAD CLINICAL DEMONSTRATION</span>
+                        <span style="font-size:0.8rem; color:var(--text-secondary); margin-top:4px;">Duration: 03:45 | Encrypted Med-Core Feed</span>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- RIGHT SIDEBAR SYSTEM HUD CONTROL PANEL -->
+        <aside class="sidebar">
+            
+            <!-- Real-Time Emergency Action Matrix -->
+            <section class="glass-panel" style="border-color: rgba(239,68,68,0.3);">
+                <div class="section-title" style="margin-bottom:10px;"><h3 style="font-size:1.1rem; color:var(--emergency-red);"><i class="fas fa-skull-crossbones"></i> Crisis Response HUD</h3></div>
+                
+                <div class="timer-display" id="hud-countdown">00:00:00</div>
+                <p style="font-size:0.75rem; text-align:center; text-transform:uppercase; font-family:var(--font-hud); margin-bottom:16px; color:var(--text-secondary);">CRITICAL WINDOW MONITOR</p>
+
+                <div class="action-panel-grid">
+                    <button class="action-btn pulse-danger" onclick="triggerAmbulanceRouting()">
+                        <i class="fas fa-ambulance"></i> Dispatch Emergency Services (102)
+                    </button>
+                    <button class="action-btn pulse-cyan" onclick="triggerAlert('Broadcasting automated tactical SOS beacon via satellite telemetry networks.')">
+                        <i class="fas fa-rss"></i> Broadcast Tactical SOS Beacon
+                    </button>
+                    <button class="action-btn" onclick="triggerAlert('Encrypted geographical vector transmission stream initialized.')">
+                        <i class="fas fa-map-marked-alt"></i> Share Geolocation Vector
+                    </button>
+                    <button class="action-btn" onclick="triggerAlert('Emergency contacts updated via priority SMS channel.')">
+                        <i class="fas fa-users"></i> Alert Contact Network
+                    </button>
+                    <button class="action-btn" onclick="triggerAlert('Caching complete emergency airway documentation to offline device database layer.')">
+                        <i class="fas fa-cloud-download-alt"></i> Cache Asset Database Offline
+                    </button>
+                </div>
+            </section>
+
+            <!-- Geolocation Sensor Node Simulator -->
+            <section class="glass-panel">
+                <div class="section-title"><h3 style="font-size:1.1rem;"><i class="fas fa-satellite"></i> Proximal Trauma Centers</h3></div>
+                <div class="map-simulator" style="margin-bottom:12px;">
+                    <div class="map-radar-line"></div>
+                    <div class="map-pin" style="top:40%; left:55%;"><i class="fas fa-hospital-symbol"></i></div>
+                    <div class="map-pin" style="top:70%; left:20%; color:var(--cyan-glow);"><i class="fas fa-user-circle"></i></div>
+                </div>
+                <div style="font-size:0.85rem; display:flex; flex-direction:column; gap:8px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-glass); padding-bottom:6px;">
+                        <span>Metro Trauma Centre</span>
+                        <span style="color:var(--emergency-red); font-family:var(--font-hud); font-weight:700;">1.2 KM</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <span>Apex General Ward</span>
+                        <span style="color:var(--warning-orange); font-family:var(--font-hud); font-weight:700;">3.4 KM</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Quick Utilities Interface -->
+            <section class="glass-panel">
+                <div class="section-title"><h3 style="font-size:1.1rem;"><i class="fas fa-tools"></i> Utility Deck</h3></div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                    <button class="action-btn" style="justify-content:center; padding:10px;" onclick="bookmarkGuide()"><i class="fas fa-bookmark"></i> Save</button>
+                    <button class="action-btn" style="justify-content:center; padding:10px;" onclick="window.print()"><i class="fas fa-print"></i> Print</button>
+                </div>
+            </section>
+
+        </aside>
+    </div>
+
+    <!-- Floating AI Emergency Co-Pilot Window & FAB -->
+    <div class="ai-assistant-fab" onclick="toggleAIChat()" title="Query AI Airway Co-Pilot System">
+        <i class="fas fa-robot"></i>
+    </div>
+
+    <div class="glass-panel ai-chat-window" id="chat-frame">
+        <div class="ai-chat-header">
+            <span><i class="fas fa-brain"></i> AIRWAY CO-PILOT</span>
+            <button class="nav-icon" style="color:white; padding:0;" onclick="toggleAIChat()"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="ai-chat-messages" id="chat-output-area">
+            <div class="msg system">
+                System online. Describe the target's precise symptomatology profile for real-time diagnostic synthesis vectors.
+            </div>
+        </div>
+        <div class="ai-chat-input-area">
+            <input type="text" class="ai-input" id="chat-input-field" placeholder="Input symptom metrics..." onkeydown="if(event.key === 'Enter') sendChatMessage()">
+            <button class="ai-send-btn" onclick="sendChatMessage()"><i class="fas fa-paper-plane"></i></button>
+        </div>
+    </div>
+
+    <!-- System Footer Frame -->
+    <footer>
+        <div class="footer-brand"><i class="fas fa-heartbeat" style="color:var(--emergency-red);"></i> FIRST AID ARU WEB OVERLAY ARCHITECTURE</div>
+        <p>© 2026 Emergency Care Framework Node. Authorized deployment configurations only. Information parsed is instructional context, not substitute professional surgical execution.</p>
+    </footer>
+
+    <!-- System JavaScript Implementation -->
+    <script>
+        // Core Architectural State
+        let timerInterval;
+        let fontScale = 100;
+        let voiceSynthesisActive = false;
+        let isDefaultLanguage = true;
+
+        // Multilingual Translation Matrix Map
+        const translationMatrix = {
+            en: {
+                title: "Choking Emergency Guide",
+                sub: "Recognize choking immediately and provide life-saving first aid until professional medical help arrives.",
+                overview: "Physiological Overview",
+                symptoms: "Symptom Diagnostic Telemetry",
+                severity: "Obstruction Differential Identification",
+                steps: "Clinical Execution Flow Architecture",
+                heimlich: "Abdominal Kinetic Vector Configuration",
+                behavior: "Operational Behavioral Guidelines",
+                prevention: "Proactive Prophylactic Directives",
+                video: "Dynamic Telemetry Video Reference"
+            },
+            hi: {
+                title: "दम घुटने की आपातकालीन गाइड",
+                sub: "दम घुटने के लक्षणों को तुरंत पहचानें और पेशेवर चिकित्सा सहायता आने तक जीवन रक्षक प्राथमिक चिकित्सा प्रदान करें।",
+                overview: "शारीरिक अवलोकन",
+                symptoms: "लक्षण निदान टेलीमेट्री",
+                severity: "अवरोध विभेदक पहचान",
+                steps: "नैदानिक निष्पादन प्रवाह वास्तुकला",
+                heimlich: "पेट के गतिज वेक्टर विन्यास",
+                behavior: "परिचालन व्यवहार दिशानिर्देश",
+                prevention: "सक्रिय निवारक निर्देश",
+                video: "गतिशील टेलीमेट्री वीडियो संदर्भ"
+            }
+        };
+
+        // Initialize Runtime Engine Threads on DOM Presentation
+        document.addEventListener('DOMContentLoaded', () => {
+            initializeMasterTimer();
+            initializeScrollTracking();
+            initializeRippleAnimationEngine();
+        });
+
+        // Tracking Linear Scrolling to Progress Element Matrix
+        function initializeScrollTracking() {
+            window.addEventListener('scroll', () => {
+                const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+                const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+                const scrolled = (winScroll / height) * 100;
+                document.getElementById('progress-bar').style.width = scrolled + '%';
+            });
+        }
+
+        // Operational Critical Window Timer System Loop
+        function initializeMasterTimer() {
+            let elapsedSeconds = 0;
+            const timerDisplay = document.getElementById('hud-countdown');
+            
+            timerInterval = setInterval(() => {
+                elapsedSeconds++;
+                const hrs = String(Math.floor(elapsedSeconds / 3600)).padStart(2, '0');
+                const mins = String(Math.floor((elapsedSeconds % 3600) / 60)).padStart(2, '0');
+                const secs = String(elapsedSeconds % 60).padStart(2, '0');
+                timerDisplay.textContent = `${hrs}:${mins}:${secs}`;
+            }, 1000);
+        }
+
+        // Generic Interaction Alert Interceptor
+        function triggerAlert(message) {
+            alert(`[SYSTEM HUD NOTICE] : ${message}`);
+            speakText(message);
+        }
+
+        // Search Interface Interceptor Loop
+        function triggerSearch() {
+            const query = prompt("Enter first aid keyword query profile:");
+            if (query) {
+                triggerAlert(`Searching clinical document matrix clusters for variant: "${query}"`);
+            }
+        }
+
+        // Interface Color Archetype Shift
+        function toggleThemeMode() {
+            const body = document.body;
+            const toggleIcon = document.querySelector('#theme-toggle i');
+            body.classList.toggle('light-mode');
+            
+            if (body.classList.contains('light-mode')) {
+                toggleIcon.className = 'fas fa-sun';
+            } else {
+                toggleIcon.className = 'fas fa-moon';
+            }
+        }
+
+        // Accessibility Text Transformation Vector Track
+        function adjustFont(direction) {
+            fontScale += (direction * 10);
+            if(fontScale < 80) fontScale = 80;
+            if(fontScale > 140) fontScale = 140;
+            document.body.style.fontSize = `${fontScale}%`;
+        }
+
+        // Modern Text-to-Speech Accessibility Hook
+        function toggleVoiceMode() {
+            voiceSynthesisActive = !voiceSynthesisActive;
+            const btn = document.getElementById('voice-toggle-btn');
+            if(voiceSynthesisActive) {
+                btn.innerHTML = '<i class="fas fa-volume-up"></i> Voice Active';
+                btn.style.color = 'var(--cyan-glow)';
+                speakText("Voice translation interface enabled.");
+            } else {
+                btn.innerHTML = '<i class="fas fa-volume-mute"></i> Voice Assistance';
+                btn.style.color = 'var(--text-secondary)';
+                window.speechSynthesis.cancel();
+            }
+        }
+
+        function speakText(text) {
+            if (!voiceSynthesisActive) return;
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            window.speechSynthesis.speak(utterance);
+        }
+
+        // Dynamic Symptom Diagnostic Matrix Cross Comparison
+        function toggleSymptom(element, severityType) {
+            element.classList.toggle('active');
+            
+            // Recalculate physical symptoms vector state matching active elements
+            const activeComplete = document.querySelectorAll('.symptom-card.critical.active').length;
+            const airwayStatusText = document.getElementById('airway-status-val');
+            
+            if(activeComplete > 0) {
+                airwayStatusText.textContent = "COMPLETE BLOCK";
+                airwayStatusText.style.color = "var(--emergency-red)";
+                document.getElementById('panel-complete').style.boxShadow = "0 0 25px var(--emergency-glow)";
+                document.getElementById('panel-partial').style.boxShadow = "none";
+                document.getElementById('step2').classList.add('active');
+                document.getElementById('step3').classList.add('active');
+                speakText("Warning: Complete Airway Blockage suspected. Execute manual clearance steps.");
+            } else {
+                airwayStatusText.textContent = "PARTIAL CHOKE";
+                airwayStatusText.style.color = "var(--warning-orange)";
+                document.getElementById('panel-partial').style.boxShadow = "0 0 25px rgba(16, 185, 129, 0.4)";
+                document.getElementById('panel-complete').style.boxShadow = "none";
+                document.getElementById('step2').classList.remove('active');
+                document.getElementById('step3').classList.remove('active');
+            }
+        }
+
+        // Language Translation Vector Interface Trigger
+        function toggleLanguage() {
+            isDefaultLanguage = !isDefaultLanguage;
+            const targetLang = isDefaultLanguage ? 'en' : 'hi';
+            document.getElementById('lang-btn').innerHTML = `<i class="fas fa-globe"></i> ${targetLang.toUpperCase()}`;
+            
+            const transObj = translationMatrix[targetLang];
+            document.getElementById('hero-heading').textContent = transObj.title;
+            document.getElementById('hero-sub').textContent = transObj.sub;
+            document.getElementById('section-overview').textContent = transObj.overview;
+            document.getElementById('section-symptoms').textContent = transObj.symptoms;
+            document.getElementById('section-severity').textContent = transObj.severity;
+            document.getElementById('section-steps').textContent = transObj.steps;
+            document.getElementById('section-heimlich').textContent = transObj.heimlich;
+            document.getElementById('section-behavior').textContent = transObj.behavior;
+            document.getElementById('section-prevention').textContent = transObj.prevention;
+            document.getElementById('section-video').textContent = transObj.video;
+        }
+
+        // Interface Component Fluid Ripples Click Engine
+        function initializeRippleAnimationEngine() {
+            const buttons = document.querySelectorAll('button, .symptom-card');
+            buttons.forEach(btn => {
+                btn.addEventListener('click', function(e) {
+                    const rect = this.getBoundingClientRect();
+                    const x = e.clientX - rect.left;
+                    const y = e.clientY - rect.top;
+                    
+                    const rippleElement = document.createElement('span');
+                    rippleElement.className = 'ripple';
+                    rippleElement.style.left = `${x}px`;
+                    rippleElement.style.top = `${y}px`;
+                    
+                    this.appendChild(rippleElement);
+                    setTimeout(() => rippleElement.remove(), 600);
+                });
+            });
+        }
+
+        // Advanced AI Healthcare Copilot Matrix Simulated Thread Loops
+        function toggleAIChat() {
+            const windowFrame = document.getElementById('chat-frame');
+            windowFrame.style.display = windowFrame.style.display === 'flex' ? 'none' : 'flex';
+        }
+
+        function sendChatMessage() {
+            const inputField = document.getElementById('chat-input-field');
+            const outputArea = document.getElementById('chat-output-area');
+            const userString = inputField.value.trim();
+            
+            if(!userString) return;
+
+            // Render User Input Message Segment Node
+            const userMsgNode = document.createElement('div');
+            userMsgNode.className = 'msg user';
+            userMsgNode.textContent = userString;
+            outputArea.appendChild(userMsgNode);
+            
+            inputField.value = '';
+
+            // Execute AI Response Computation Thread Mock
+            setTimeout(() => {
+                const responseNode = document.createElement('div');
+                responseNode.className = 'msg system';
+                
+                const lowerStr = userString.toLowerCase();
+                if (lowerStr.includes('cough') || lowerStr.includes('speak')) {
+                    responseNode.textContent = "AI Analysis: Patient displays signs consistent with partial airway obstruction. Instruct them to perform aggressive coughing. Do not perform impacts.";
+                } else if (lowerStr.includes('silent') || lowerStr.includes('cannot breathe') || lowerStr.includes('unconscious')) {
+                    responseNode.textContent = "CRITICAL AI ALERT: Profile confirms complete obstruction. Immediately contact 102 and administer alternate interscapular back blows and abdominal thrust metrics.";
+                } else {
+                    responseNode.textContent = "Metrics recorded into AI analyzer. Ensure airway pathways are monitored closely for sudden complete volumetric occlusion events.";
+                }
+                
+                outputArea.appendChild(responseNode);
+                outputArea.scrollTop = outputArea.scrollHeight;
+                speakText(responseNode.textContent);
+            }, 750);
+        }
+
+        // Emergency Direct Ambulance Call Router
+        function triggerAmbulanceRouting() {
+            const confirmCall = confirm("System is ready to pass spatial telemetry down to Emergency Medical Dispatch channels (102). Confirm line initialization sequence?");
+            if (confirmCall) {
+                triggerAlert("Dialing emergency nodes. Vector coordinates and first-aid sequence timestamps actively streamed to dispatch dashboard.");
+            }
+        }
+
+        // User Guide Bookmark Profile Engine
+        function bookmarkGuide() {
+            triggerAlert("Guide successfully pinned to application profile core workspace for accelerated emergency access.");
+        }
+    </script>
+</body>
+</html>

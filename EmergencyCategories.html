@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Emergency Categories | First Aid Guidance System</title>
+    
+    <!-- Google Fonts & Font Awesome CDN Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* ------------------------------------ */
+        /* GLOBAL DESIGN THEMES & VARIABLES     */
+        /* ------------------------------------ */
+        :root {
+            --bg-base: #030712;
+            --bg-surface: rgba(17, 24, 39, 0.5);
+            --border-glass: rgba(255, 255, 255, 0.08);
+            --neon-red: #ef4444;
+            --neon-red-glow: rgba(239, 68, 68, 0.35);
+            --neon-cyan: #06b6d4;
+            --neon-cyan-glow: rgba(6, 182, 212, 0.25);
+            --text-primary: #f9fafb;
+            --text-secondary: #9ca3af;
+            --card-hover-bg: rgba(31, 41, 55, 0.8);
+            --sidebar-width: 280px;
+        }
+
+        [data-theme="light"] {
+            --bg-base: #f3f4f6;
+            --bg-surface: rgba(255, 255, 255, 0.7);
+            --border-glass: rgba(0, 0, 0, 0.08);
+            --neon-red: #dc2626;
+            --neon-red-glow: rgba(220, 38, 38, 0.2);
+            --neon-cyan: #0891b2;
+            --neon-cyan-glow: rgba(8, 145, 178, 0.15);
+            --text-primary: #111827;
+            --text-secondary: #4b5563;
+            --card-hover-bg: rgba(255, 255, 255, 0.9);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            transition: background-color 0.3s, border-color 0.3s, color 0.3s;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-base);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* ------------------------------------ */
+        /* CINEMATIC MEDICAL CANVAS BACKGROUND  */
+        /* ------------------------------------ */
+        .ambient-background-layer {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        #medicalTelemetryCanvas {
+            width: 100%;
+            height: 100%;
+            opacity: 0.4;
+        }
+        [data-theme="light"] #medicalTelemetryCanvas { opacity: 0.15; }
+
+        .tactical-mesh-grid {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: linear-gradient(rgba(255,255,255,0.01) 1px, transparent 1px), 
+                              linear-gradient(90deg, rgba(255,255,255,0.01) 1px, transparent 1px);
+            background-size: 50px 50px;
+            z-index: 2;
+        }
+
+        /* Ambient emergency beacon glow */
+        .emergency-siren-glow {
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 400px;
+            height: 400px;
+            background: radial-gradient(circle, rgba(239, 68, 68, 0.08) 0%, transparent 70%);
+            z-index: 2;
+            pointer-events: none;
+            animation: pulseSiren 6s ease-in-out infinite alternate;
+        }
+
+        /* ------------------------------------ */
+        /* CORE MASTER LAYOUT CONTAINER        */
+        /* ------------------------------------ */
+        .system-app-container {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            min-height: 100vh;
+            opacity: 0;
+            animation: systemBootUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* ------------------------------------ */
+        /* DESKTOP SIDEBAR VIEWPORT ARCHITECTURE*/
+        /* ------------------------------------ */
+        .tactical-sidebar {
+            width: var(--sidebar-width);
+            background: var(--bg-surface);
+            border-right: 1px solid var(--border-glass);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            padding: 2rem 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+            flex-shrink: 0;
+        }
+
+        @media (max-width: 1023px) {
+            .tactical-sidebar { display: none; } /* Mobile responsive breakdown */
+        }
+
+        .sidebar-brand-node {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .sidebar-brand-logo {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid var(--neon-red);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: var(--neon-red);
+            box-shadow: 0 0 10px var(--neon-red-glow);
+        }
+
+        .sidebar-brand-name {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.95rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        .sidebar-nav-menu {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            list-style: none;
+        }
+
+        .sidebar-nav-item a {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 0.85rem 1rem;
+            color: var(--text-secondary);
+            text-decoration: none;
+            border-radius: 12px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            border: 1px solid transparent;
+        }
+
+        .sidebar-nav-item.active a, .sidebar-nav-item a:hover {
+            color: var(--text-primary);
+            background: var(--card-hover-bg);
+            border-color: var(--border-glass);
+        }
+
+        .sidebar-nav-item.active a {
+            border-color: var(--neon-cyan);
+            box-shadow: 0 0 15px rgba(6, 182, 212, 0.1);
+        }
+
+        .telemetry-status-box {
+            margin-top: auto;
+            background: rgba(255,255,255,0.02);
+            border: 1px solid var(--border-glass);
+            border-radius: 12px;
+            padding: 1rem;
+        }
+
+        .telemetry-status-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.75rem;
+            margin-bottom: 0.5rem;
+        }
+        .telemetry-status-row:last-child { margin-bottom: 0; }
+        
+        .status-dot-active {
+            width: 8px;
+            height: 8px;
+            background-color: #10b981;
+            border-radius: 50%;
+            box-shadow: 0 0 8px #10b981;
+            display: inline-block;
+        }
+
+        /* ------------------------------------ */
+        /* MAIN INTERFACE VIEWPORT FRAME        */
+        /* ------------------------------------ */
+        .main-workspace-viewport {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        /* ------------------------------------ */
+        /* HEADER UTILITIES NAVIGATION COMPONENT*/
+        /* ------------------------------------ */
+        .top-navbar-header {
+            background: var(--bg-surface);
+            border-bottom: 1px solid var(--border-glass);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        @media (max-width: 767px) {
+            .top-navbar-header { padding: 1rem; }
+            .header-branding-title { display: none; }
+        }
+
+        .header-actions-left {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .back-nav-btn {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border-glass);
+            color: var(--text-primary);
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            text-decoration: none;
+        }
+        .back-nav-btn:hover { background: var(--card-hover-bg); border-color: var(--neon-cyan); }
+
+        .header-branding-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+        .header-utilities-right {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .util-action-node {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-glass);
+            color: var(--text-primary);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            font-size: 0.95rem;
+            position: relative;
+        }
+        .util-action-node:hover { background: var(--card-hover-bg); border-color: var(--neon-cyan); }
+
+        .critical-alert-dot {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            width: 7px;
+            height: 7px;
+            background-color: var(--neon-red);
+            border-radius: 50%;
+            box-shadow: 0 0 8px var(--neon-red);
+        }
+
+        /* ------------------------------------ */
+        /* BROADCAST BANNER & PROTOCOL CONTENT  */
+        /* ------------------------------------ */
+        .workspace-scroller-content {
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+            flex-grow: 1;
+            overflow-y: auto;
+        }
+        @media (max-width: 767px) { .workspace-scroller-content { padding: 1rem; gap: 1.5rem; } }
+
+        .intro-heading-block {
+            text-align: center;
+            max-width: 700px;
+            margin: 0 auto;
+        }
+
+        .primary-heading-text {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2.2rem;
+            font-weight: 900;
+            letter-spacing: 1px;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, var(--text-primary) 30%, var(--neon-cyan) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        @media (max-width: 767px) { .primary-heading-text { font-size: 1.6rem; } }
+
+        .sub-heading-copy {
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        /* ------------------------------------ */
+        /* PREDICTIVE FILTER INPUT FRAME        */
+        /* ------------------------------------ */
+        .search-engine-wrap {
+            max-width: 600px;
+            width: 100%;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .search-field-container {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .search-lead-icon {
+            position: absolute;
+            left: 1.25rem;
+            color: var(--text-secondary);
+            pointer-events: none;
+        }
+
+        .tactical-search-field {
+            width: 100%;
+            padding: 1rem 3.5rem 1rem 3rem;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-glass);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-radius: 14px;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            outline: none;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .tactical-search-field:focus {
+            border-color: var(--neon-cyan);
+            box-shadow: 0 0 20px rgba(6, 182, 212, 0.15), inset 0 0 10px rgba(6, 182, 212, 0.05);
+        }
+
+        .voice-analyzer-trigger {
+            position: absolute;
+            right: 1.25rem;
+            color: var(--neon-cyan);
+            background: transparent;
+            border: none;
+            outline: none;
+            cursor: pointer;
+            font-size: 1rem;
+            padding: 0.25rem;
+        }
+        .voice-analyzer-trigger:hover { text-shadow: 0 0 8px var(--neon-cyan); }
+
+        /* ------------------------------------ */
+        /* CATEGORIES MATRIX GRID DESIGN        */
+        /* ------------------------------------ */
+        .categories-matrix-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        @media (max-width: 480px) {
+            .categories-matrix-grid { grid-template-columns: 1fr; gap: 1rem; }
+        }
+
+        .category-matrix-node {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-glass);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-radius: 20px;
+            padding: 1.75rem 1.5rem;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 4px 24px rgba(0,0,0,0.04);
+            transition: transform 0.3s cubic-bezier(0.25, 1, 0.5, 1), 
+                        border-color 0.3s ease, 
+                        box-shadow 0.3s ease;
+        }
+
+        /* Pulse emergency line border decoration */
+        .category-matrix-node::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: 1.5px solid var(--neon-red);
+            border-radius: 20px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .category-matrix-node:hover {
+            transform: translateY(-5px);
+            background: var(--card-hover-bg);
+            border-color: rgba(6, 182, 212, 0.3);
+            box-shadow: 0 12px 30px rgba(0,0,0,0.15), 0 0 20px rgba(6, 182, 212, 0.05);
+        }
+
+        /* Alternate hover status flag indicators for high risk items */
+        .category-matrix-node[data-priority="critical"]:hover::before {
+            opacity: 0.3;
+            animation: cardSirenPulse 2s infinite alternate;
+        }
+
+        .card-icon-frame {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            background: rgba(255,255,255,0.02);
+            border: 1px solid var(--border-glass);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: var(--neon-cyan);
+            font-size: 1.4rem;
+            margin-bottom: 1.25rem;
+            transition: all 0.3s ease;
+        }
+        .category-matrix-node:hover .card-icon-frame {
+            background: rgba(6, 182, 212, 0.1);
+            border-color: rgba(6, 182, 212, 0.4);
+            color: var(--neon-cyan);
+            box-shadow: 0 0 15px var(--neon-cyan-glow);
+        }
+        .category-matrix-node[data-priority="critical"] .card-icon-frame {
+            color: var(--neon-red);
+        }
+        .category-matrix-node[data-priority="critical"]:hover .card-icon-frame {
+            background: rgba(239, 68, 68, 0.1);
+            border-color: rgba(239, 68, 68, 0.4);
+            box-shadow: 0 0 15px var(--neon-red-glow);
+        }
+
+        .card-title-text {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .card-desc-copy {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            line-height: 1.45;
+            margin-bottom: 1.5rem;
+            flex-grow: 1;
+        }
+
+        .card-action-trigger-btn {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border-glass);
+            padding: 0.65rem 1rem;
+            border-radius: 10px;
+            color: var(--text-primary);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            transition: all 0.2s ease;
+        }
+        .category-matrix-node:hover .card-action-trigger-btn {
+            background: var(--neon-cyan);
+            color: #ffffff;
+            border-color: var(--neon-cyan);
+            box-shadow: 0 4px 12px var(--neon-cyan-glow);
+        }
+        .category-matrix-node[data-priority="critical"]:hover .card-action-trigger-btn {
+            background: var(--neon-red);
+            border-color: var(--neon-red);
+            box-shadow: 0 4px 12px var(--neon-red-glow);
+        }
+
+        /* ------------------------------------ */
+        /* QUICK TIPS SUMMARY FOOTER COMPONENT  */
+        /* ------------------------------------ */
+        .quick-advisory-banner {
+            background: linear-gradient(90deg, rgba(6, 182, 212, 0.05) 0%, rgba(239, 68, 68, 0.05) 100%);
+            border: 1px solid var(--border-glass);
+            border-radius: 16px;
+            padding: 1.25rem 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        @media (max-width: 767px) { .quick-advisory-banner { flex-direction: column; text-align: center; } }
+
+        .banner-icon-badge {
+            font-size: 1.2rem;
+            color: #fbbf24;
+            text-shadow: 0 0 10px rgba(251, 191, 36, 0.3);
+        }
+
+        .banner-content-text {
+            font-size: 0.85rem;
+            line-height: 1.5;
+            color: var(--text-secondary);
+            flex-grow: 1;
+        }
+        .banner-content-text strong { color: var(--text-primary); }
+
+        /* ------------------------------------ */
+        /* INTERACTIVE LOADER OVERLAY INTERFACE */
+        /* ------------------------------------ */
+        .system-loader-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(3, 7, 18, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 1.5rem;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s ease;
+        }
+        .system-loader-screen.active { opacity: 1; pointer-events: auto; }
+
+        .loader-spinning-ring {
+            width: 60px;
+            height: 60px;
+            border: 3px solid rgba(6, 182, 212, 0.1);
+            border-top-color: var(--neon-cyan);
+            border-radius: 50%;
+            animation: spinLoaderLoop 0.8s linear infinite;
+        }
+
+        .loader-telemetry-text {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.9rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--neon-cyan);
+        }
+
+        /* ------------------------------------ */
+        /* FLOATING EMERGENCY TELEMEDICINE HUB  */
+        /* ------------------------------------ */
+        .floating-action-cluster {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            z-index: 999;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+        @media (max-width: 767px) { .floating-action-cluster { bottom: 1.25rem; right: 1.25rem; } }
+
+        .cluster-action-fab {
+            width: 54px;
+            height: 54px;
+            border-radius: 50%;
+            border: none;
+            outline: none;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #ffffff;
+            font-size: 1.25rem;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+            position: relative;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .cluster-action-fab:hover { transform: scale(1.06); }
+
+        .fab-emergency-dial {
+            background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%);
+            box-shadow: 0 0 20px var(--neon-red-glow);
+            animation: fabPulseAlert 2s infinite;
+        }
+
+        .fab-ai-assistant {
+            background: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%);
+            box-shadow: 0 0 20px var(--neon-cyan-glow);
+        }
+
+        /* Automated Operational Response Timer Interface Widget */
+        .fab-response-timer-widget {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-glass);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            padding: 0.5rem 1rem;
+            border-radius: 30px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.75rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+            color: var(--neon-cyan);
+        }
+        .timer-dot-pulsing {
+            width: 6px;
+            height: 6px;
+            background-color: var(--neon-cyan);
+            border-radius: 50%;
+            animation: pulseSiren 1s infinite alternate;
+        }
+
+        /* ------------------------------------ */
+        /* SYSTEM KEYFRAME FRAMEWORKS           */
+        /* ------------------------------------ */
+        @keyframes systemBootUp {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes pulseSiren {
+            from { opacity: 0.4; transform: scale(0.98); }
+            to { opacity: 1; transform: scale(1.02); }
+        }
+        @keyframes cardSirenPulse {
+            from { box-shadow: 0 0 4px transparent; }
+            to { box-shadow: 0 0 15px var(--neon-red-glow); }
+        }
+        @keyframes spinLoaderLoop {
+            to { transform: rotate(360deg); }
+        }
+        @keyframes fabPulseAlert {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.5); }
+            70% { box-shadow: 0 0 0 15px rgba(239, 68, 68, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+
+        /* Dynamic matching class definitions */
+        .hidden-node-structure { display: none !important; }
+    </style>
+</head>
+<body data-theme="dark">
+
+    <!-- Ambient Visualization Background Target Plane -->
+    <div class="ambient-background-layer">
+        <canvas id="medicalTelemetryCanvas"></canvas>
+        <div class="tactical-mesh-grid"></div>
+        <div class="emergency-siren-glow"></div>
+    </div>
+
+    <!-- Master Application Dashboard Shell Layout -->
+    <div class="system-app-container">
+        
+        <!-- Desktop Persistent Control Sidebar Navigation -->
+        <aside class="tactical-sidebar">
+            <div class="sidebar-brand-node">
+                <div class="sidebar-brand-logo"><i class="fa-solid fa-heart-pulse"></i></div>
+                <span class="sidebar-brand-name">RescuAI Core</span>
+            </div>
+            <ul class="sidebar-nav-menu">
+                <li class="sidebar-nav-item"><a href="dashboard.html"><i class="fa-solid fa-gauge-high"></i> Dashboard Hub</a></li>
+                <li class="sidebar-nav-item active"><a href="#categories"><i class="fa-solid fa-layer-group"></i> Rescue Protocols</a></li>
+                <li class="sidebar-nav-item"><a href="#hospitals"><i class="fa-solid fa-hospital"></i> Trauma Centers</a></li>
+                <li class="sidebar-nav-item"><a href="#settings"><i class="fa-solid fa-sliders"></i> System Config</a></li>
+            </ul>
+            <div class="telemetry-status-box">
+                <div class="telemetry-status-row">
+                    <span>GPS Telemetry</span>
+                    <span><span class="status-dot-active"></span> Locked</span>
+                </div>
+                <div class="telemetry-status-row">
+                    <span>AI Engine Link</span>
+                    <span>Online</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Matrix Scroller Frame -->
+        <div class="main-workspace-viewport">
+            
+            <!-- Global Structural Utilities Top Navbar -->
+            <header class="top-navbar-header">
+                <div class="header-actions-left">
+                    <a href="dashboard.html" class="back-nav-btn" title="Return to Dashboard"><i class="fa-solid fa-chevron-left"></i></a>
+                    <span class="header-branding-title">First Aid Guidance System</span>
+                </div>
+                <div class="header-utilities-right">
+                    <button class="util-action-node" onclick="toggleInterfaceLayoutTheme()" title="Toggle Environmental Theme Model">
+                        <i class="fa-solid fa-moon" id="themeIconNode"></i>
+                    </button>
+                    <button class="util-action-node" onclick="triggerAlertReadoutSim('Operational Alert Feed: No critical triage blocking parameters detected.')" title="View Emergency Communications Network Feed">
+                        <i class="fa-solid fa-bell"></i>
+                        <div class="critical-alert-dot"></div>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Operational Interactive Content Display Scroller -->
+            <main class="workspace-scroller-content">
+                
+                <!-- Interface Context Header Block -->
+                <section class="intro-heading-block">
+                    <h2 class="primary-heading-text">Emergency Categories</h2>
+                    <p class="sub-heading-copy">Select an anomaly event category card to initialize high-speed step-by-step clinical triage navigation guidelines instantly.</p>
+                </section>
+
+                <!-- Dynamic Real-time Data Filter Field Context Wrapper -->
+                <div class="search-engine-wrap">
+                    <div class="search-field-container">
+                        <i class="fa-solid fa-magnifying-glass search-lead-icon"></i>
+                        <input type="text" id="triageLiveSearchField" class="tactical-search-field" placeholder="Search parameters (e.g., CPR, fractures, poison, burns)..." oninput="executeInteractiveSearchFilter()">
+                        <button class="voice-analyzer-trigger" onclick="engageVoiceSystemSim()" title="Initialize Intelligent Voice Diagnosis Node"><i class="fa-solid fa-microphone-lines"></i></button>
+                    </div>
+                </div>
+
+                <!-- Emergency Functional Matrix Array Cards Grid -->
+                <div class="categories-matrix-grid" id="triageMatrixCatalog">
+                    
+                    <!-- Cardio Resuscitation Node Matrix Target -->
+                    <div class="category-matrix-node" data-priority="critical" data-search-keys="cpr cardiac arrest chest compressions breathing failure stroke" onclick="routeToTriageTreatment('cpr.html', 'Cardio Resuscitation (CPR)')">
+                        <div class="card-icon-frame"><i class="fa-solid fa-heart-pulse"></i></div>
+                        <h3 class="card-title-text">CPR Protocol</h3>
+                        <p class="card-desc-copy">Deploy rhythmic automated mechanical chest compression adjustments to re-establish blood flow vectors during flatline arrests.</p>
+                        <button class="card-action-trigger-btn">Engage Guide <i class="fa-solid fa-bolt-lightning"></i></button>
+                    </div>
+
+                    <!-- Thermal Events Target Card Node -->
+                    <div class="category-matrix-node" data-priority="standard" data-search-keys="burns heat chemical fire scald radiation blister skin" onclick="routeToTriageTreatment('burns.html', 'Thermal Burns Treat')">
+                        <div class="card-icon-frame"><i class="fa-solid fa-fire-burner"></i></div>
+                        <h3 class="card-title-text">Thermal Burns</h3>
+                        <p class="card-desc-copy">Cool dermal tissue layers continuously with tepid clean water. Neutralize chemical agents; isolate blisters safely.</p>
+                        <button class="card-action-trigger-btn">Engage Guide <i class="fa-solid fa-chevron-right"></i></button>
+                    </div>
+
+                    <!-- Vascular Management Hemorrhage Node Matrix Target -->
+                    <div class="category-matrix-node" data-priority="critical" data-search-keys="bleeding blood cut gash wound laceration hemorrhage artery" onclick="routeToTriageTreatment('bleeding.html', 'Hemorrhage Control')">
+                        <div class="card-icon-frame"><i class="fa-solid fa-droplet"></i></div>
+                        <h3 class="card-title-text">Severe Bleeding</h3>
+                        <p class="card-desc-copy">Exert constant, firm structural focal point pressure configurations over deep cuts to slow vascular loss dynamics.</p>
+                        <button class="card-action-trigger-btn">Engage Guide <i class="fa-solid fa-bolt-lightning"></i></button>
+                    </div>
+
+                    <!-- Structural Skeletal Trauma Node Matrix Target -->
+                    <div class="category-matrix-node" data-priority="standard" data-search-keys="fractures bone snap broken limb split sprain dislocation structural" onclick="routeToTriageTreatment('fractures.html', 'Skeletal Fractures')">
+                        <div class="card-icon-frame"><i class="fa-solid fa-bone"></i></div>
+                        <h3 class="card-title-text">Bone Fractures</h3>
+                        <p class="card-desc-copy">Immobilize structural alignment deviations carefully using fixed support splints. Do not attempt forceful alignment adjustments.</p>
+                        <button class="card-action-trigger-btn">Engage Guide <i class="fa-solid fa-chevron-right"></i></button>
+                    </div>
+
+                    <!-- Myocardial System Node Matrix Target -->
+                    <div class="category-matrix-node" data-priority="critical" data-search-keys="heart attack chest pain myocardial infarction pressure arm discomfort" onclick="routeToTriageTreatment('heart_attack.html', 'Myocardial Infarction Response')">
+                        <div class="card-icon-frame"><i class="fa-solid fa-wave-square"></i></div>
+                        <h3 class="card-title-text">Heart Attack</h3>
+                        <p class="card-desc-copy">Recline patient torso upwards to decrease systemic venous load factors. Administer medical chewables if confirmed.</p>
+                        <button class="card-action-trigger-btn">Engage Guide <i class="fa-solid fa-bolt-lightning"></i></button>
+                    </div>
+
+                    <!-- Airway Obstruction Node Matrix Target -->
+                    <div class="category-matrix-node" data-priority="critical" data-search-keys="choking throat airway block suffocation food obstruction heimlich" onclick="routeToTriageTreatment('choking.html', 'Airway Clearance')">
+                        <div class="card-icon-frame"><i class="fa-solid fa-head-side-cough"></i></div>
+                        <h3 class="card-title-text">Airway Choking</h3>
+                        <p class="card-desc-copy">Apply rapid upward sub-diaphragmatic compression thrust vectors to forcefully eject object blockages from the throat track.</p>
+                        <button class="card-action-trigger-btn">Engage Guide <i class="fa-solid fa-bolt-lightning"></i></button>
+                    </div>
+
+                    <!-- Venom Toxins Management Node Matrix Target -->
+                    <div class="category-matrix-node" data-priority="standard" data-search-keys="snake bite venom puncture poison fang wound reptile" onclick="routeToTriageTreatment('snakebite.html', 'Venom Poisoning Treatment')">
+                        <div class="card-icon-frame"><i class="fa-solid fa-worm"></i></div>
+                        <h3 class="card-title-text">Venomous Bites</h3>
+                        <p class="card-desc-copy">Maintain the target limb area completely static, positioned below heart level parameters to delay lymphatic spread speed.</p>
+                        <button class="card-action-trigger-btn">Engage Guide <i class="fa-solid fa-chevron-right"></i></button>
+                    </div>
+
+                    <!-- High Voltage Electrical Trauma Node Matrix Target -->
+                    <div class="category-matrix-node" data-priority="critical" data-search-keys="electric shock voltage wire lightning current power burn exposure" onclick="routeToTriageTreatment('electricshock.html', 'Electrical Exposure Treatment')">
+                        <div class="card-icon-frame"><i class="fa-solid fa-bolt"></i></div>
+                        <h3 class="card-title-text">Electric Shock</h3>
+                        <p class="card-desc-copy">Isolate current transmission terminals safely before direct physical handling. Track potential core internal pulse variations.</p>
+                        <button class="card-action-trigger-btn">Engage Guide <i class="fa-solid fa-bolt-lightning"></i></button>
+                    </div>
+
+                </div>
+
+                <!-- Strategy Advisory Triage Quick Summary Footer Banner -->
+                <footer class="quick-advisory-banner">
+                    <div class="banner-icon-badge"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                    <div class="banner-content-text">
+                        <strong>Universal Medical Safety Directive:</strong> Ensure personal environmental field security vectors are safe from risks (e.g., exposed wiring, active flames) before initializing contact procedures over afflicted patients.
+                    </div>
+                </footer>
+
+            </main>
+
+        </div>
+
+    </div>
+
+    <!-- Floating Global Emergency Telemedicine Operational Hub Cluster -->
+    <div class="floating-action-cluster">
+        
+        <!-- Live Active System Timer Widget -->
+        <div class="fab-response-timer-widget" id="responseTimerWrapper" title="Active Triage Session Connection Time tracking">
+            <div class="timer-dot-pulsing"></div>
+            <span id="responseTimerDisplay">SESSION: 00:00</span>
+        </div>
+
+        <!-- AI Core Context Conversational Portal Assist Button -->
+        <button class="cluster-action-fab fab-ai-assistant" onclick="engageVoiceSystemSim()" title="Request Diagnostics Network Optimization Sync Handler">
+            <i class="fa-solid fa-robot"></i>
+        </button>
+
+        <!-- Direct Cellular Network Emergency Dispatch FAB Interceptor -->
+        <button class="cluster-action-fab fab-emergency-dial" onclick="triggerCellularEmergencyBroadcast('911 / Regional Medical Dispatch')" title="Broadcast Instant Emergency Coordinates Pipeline">
+            <i class="fa-solid fa-phone-flip"></i>
+        </button>
+    </div>
+
+    <!-- Process Routing System Loading Transition Block Overlay -->
+    <div class="system-loader-screen" id="globalNavigationLoader">
+        <div class="loader-spinning-ring"></div>
+        <div class="loader-telemetry-text" id="loaderFeedbackString">Initializing Triage Guide...</div>
+    </div>
+
+    <!-- ------------------------------------------------------------------- -->
+    <!-- MASTER CONTROL SCRIPT APPLICATIONS MODULE                           -->
+    <!-- ------------------------------------------------------------------- -->
+    <script>
+        // --- AMBIENT SIMULATION LIFECYCLE VARIABLES ---
+        let globalTimerIntervalNode = null;
+        let runningSecondsCounter = 0;
+        let ekgMotionIndex = 0;
+        let dynamicCanvasParticleList = [];
+
+        // --- BACKGROUND GRAPHICS TELEMETRY INTERFACE LOGIC ---
+        const canvasElement = document.getElementById('medicalTelemetryCanvas');
+        const canvasContext = canvasElement.getContext('2d');
+
+        function synchronizeCanvasViewport() {
+            canvasElement.width = window.innerWidth;
+            canvasElement.height = window.innerHeight;
+        }
+        window.addEventListener('resize', synchronizeCanvasViewport);
+        synchronizeCanvasViewport();
+
+        // Particle configuration constructor
+        class VectorParticleElement {
+            constructor() {
+                this.regenerateParticleState();
+                this.yCoordinate = Math.random() * canvasElement.height;
+            }
+            regenerateParticleState() {
+                this.xCoordinate = Math.random() * canvasElement.width;
+                this.yCoordinate = canvasElement.height + 15;
+                this.particleRadius = Math.random() * 1.5 + 0.5;
+                this.driftVelocityY = -(Math.random() * 0.4 + 0.15);
+                this.transparencyAlpha = Math.random() * 0.25 + 0.05;
+                this.renderAsCrossSymbol = Math.random() > 0.94;
+            }
+            updateVectorCoordinates() {
+                this.yCoordinate += this.driftVelocityY;
+                if (this.yCoordinate < -15) this.regenerateParticleState();
+            }
+            renderCanvasGraphics() {
+                canvasContext.save();
+                canvasContext.globalAlpha = this.transparencyAlpha;
+                canvasContext.fillStyle = this.renderAsCrossSymbol ? '#06b6d4' : '#ffffff';
+                if (this.renderAsCrossSymbol) {
+                    canvasContext.font = '11px Courier New';
+                    canvasContext.fillText('+', this.xCoordinate, this.yCoordinate);
+                } else {
+                    canvasContext.beginPath();
+                    canvasContext.arc(this.xCoordinate, this.yCoordinate, this.particleRadius, 0, Math.PI * 2);
+                    canvasContext.fill();
+                }
+                canvasContext.restore();
+            }
+        }
+
+        function buildCanvasSimulationArray() {
+            dynamicCanvasParticleList = [];
+            for (let i = 0; i < 40; i++) {
+                dynamicCanvasParticleList.push(new VectorParticleElement());
+            }
+        }
+
+        function calculateHeartbeatYOffset(xCoord) {
+            const verticalMidpoint = canvasElement.height * 0.5;
+            const wavePeriodSection = (xCoord % 350);
+
+            // Mathematical modeling array points simulating an ECG complex curve
+            if (wavePeriodSection > 50 && wavePeriodSection < 65) {
+                return verticalMidpoint - Math.sin((wavePeriodSection - 50) * Math.PI / 15) * 6;
+            }
+            if (wavePeriodSection >= 72 && wavePeriodSection <= 76) {
+                return verticalMidpoint + (wavePeriodSection - 72) * 5;
+            }
+            if (wavePeriodSection > 76 && wavePeriodSection < 86) {
+                return verticalMidpoint - 60 + (wavePeriodSection - 76) * 6;
+            }
+            if (wavePeriodSection >= 86 && wavePeriodSection <= 92) {
+                return verticalMidpoint + 20 - (wavePeriodSection - 86) * 3.3;
+            }
+            if (wavePeriodSection > 105 && wavePeriodSection < 130) {
+                return verticalMidpoint - Math.sin((wavePeriodSection - 105) * Math.PI / 25) * 12;
+            }
+            return verticalMidpoint;
+        }
+
+        function runContinuousGraphicsFrameLoop() {
+            canvasContext.clearRect(0, 0, canvasElement.width, canvasElement.height);
+
+            // Compute and generate real-time grid overlay data
+            canvasContext.beginPath();
+            const currentThemeMode = document.body.getAttribute('data-theme');
+            canvasContext.strokeStyle = currentThemeMode === 'dark' ? 'rgba(6, 182, 212, 0.04)' : 'rgba(8, 145, 178, 0.07)';
+            canvasContext.lineWidth = 1.5;
+
+            for (let x = 0; x < canvasElement.width; x += 6) {
+                let y = calculateHeartbeatYOffset(x + ekgMotionIndex);
+                if (x === 0) canvasContext.moveTo(x, y);
+                else canvasContext.lineTo(x, y);
+            }
+            canvasContext.stroke();
+
+            // Perform particle system calculation step
+            dynamicCanvasParticleList.forEach(p => {
+                p.updateVectorCoordinates();
+                p.renderCanvasGraphics();
+            });
+
+            ekgMotionIndex -= 1.5;
+            requestAnimationFrame(runContinuousGraphicsFrameLoop);
+        }
+
+        // Initialize Background Layers
+        synchronizeCanvasViewport();
+        buildCanvasSimulationArray();
+        runContinuousGraphicsFrameLoop();
+
+
+        // --- DYNAMIC INDEX MATCHING FILTER ENGINE ---
+        function executeInteractiveSearchFilter() {
+            const rawQueryString = document.getElementById('triageLiveSearchField').value.toLowerCase().trim();
+            const targetCatalogCards = document.querySelectorAll('.category-matrix-node');
+
+            targetCatalogCards.forEach(cardNode => {
+                const searchTagsData = cardNode.getAttribute('data-search-keys');
+                const cardHeaderTitle = cardNode.querySelector('.card-title-text').textContent.toLowerCase();
+
+                if (searchTagsData.includes(rawQueryString) || cardHeaderTitle.includes(rawQueryString)) {
+                    cardNode.classList.remove('hidden-node-structure');
+                } else {
+                    cardNode.classList.add('hidden-node-structure');
+                }
+            });
+        }
+
+
+        // --- ENVIRONMENT DISPLAY PALETTE CONTROL MECHANICS ---
+        function toggleInterfaceLayoutTheme() {
+            const layoutBodyElement = document.body;
+            const statusIconNode = document.getElementById('themeIconNode');
+            const currentActiveTheme = layoutBodyElement.getAttribute('data-theme');
+
+            if (currentActiveTheme === 'dark') {
+                layoutBodyElement.setAttribute('data-theme', 'light');
+                statusIconNode.className = 'fa-solid fa-sun';
+            } else {
+                layoutBodyElement.setAttribute('data-theme', 'dark');
+                statusIconNode.className = 'fa-solid fa-moon';
+            }
+        }
+
+
+        // --- ACTIVE APPLICATION INTERFACE SIMULATION METRICS ---
+        function runSystemOperationalTimer() {
+            globalTimerIntervalNode = setInterval(() => {
+                runningSecondsCounter++;
+                const calculatedMinutes = Math.floor(runningSecondsCounter / 60).toString().padStart(2, '0');
+                const calculatedSeconds = (runningSecondsCounter % 60).toString().padStart(2, '0');
+                document.getElementById('responseTimerDisplay').textContent = `SESSION: ${calculatedMinutes}:${calculatedSeconds}`;
+            }, 1000);
+        }
+        runSystemOperationalTimer();
+
+        function routeToTriageTreatment(destinationUrlString, moduleIdentityLabel) {
+            const transitionScreenOverlay = document.getElementById('globalNavigationLoader');
+            const descriptiveFeedbackField = document.getElementById('loaderFeedbackString');
+
+            descriptiveFeedbackField.textContent = `Syncing protocol data: [ ${moduleIdentityLabel} ]...`;
+            transitionScreenOverlay.classList.add('active');
+
+            // Delay redirection to display the telemetry bootstrap sequence layout
+            setTimeout(() => {
+                alert(`Routing Simulation Link Action:\nSystem tracking confirmed. Redirecting device browser context to target asset path -> [ ${destinationUrlString} ]`);
+                transitionScreenOverlay.classList.remove('active');
+            }, 1400);
+        }
+
+        function engageVoiceSystemSim() {
+            alert("Intelligent AI Biometric Assistant Interface Active:\nState your structural patient emergency symptom profiles now...");
+        }
+
+        function triggerCellularEmergencyBroadcast(networkEndpointLabel) {
+            alert(`Initiating Emergency Cellular Uplink Sequence:\nConnecting terminal device lines directly over to target server: [ ${networkEndpointLabel} ]`);
+        }
+
+        function triggerAlertReadoutSim(informationalPayload) {
+            alert(informationalPayload);
+        }
+    </script>
+</body>
+</html>

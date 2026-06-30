@@ -1,0 +1,1608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fractures Emergency Guidance | First Aid Dashboard</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        /* ==========================================================================
+           1. CSS VARIABLES & CORE CONFIGURATION
+           ========================================================================== */
+        :root {
+            --bg-dark: #060919;
+            --bg-card: rgba(13, 20, 47, 0.45);
+            --border-glass: rgba(0, 242, 254, 0.15);
+            --accent-cyan: #00f2fe;
+            --accent-blue: #4facfe;
+            --accent-red: #ff3366;
+            --accent-green: #00ffcc;
+            --text-main: #f0f3f8;
+            --text-muted: #a0aec0;
+            --font-display: 'Orbitron', sans-serif;
+            --font-body: 'Poppins', sans-serif;
+            --glow-cyan: 0 0 15px rgba(0, 242, 254, 0.4);
+            --glow-red: 0 0 20px rgba(255, 51, 102, 0.5);
+            --blur-radius: 16px;
+        }
+
+        [data-theme="light"] {
+            --bg-dark: #f4f7fc;
+            --bg-card: rgba(255, 255, 255, 0.75);
+            --border-glass: rgba(79, 172, 254, 0.25);
+            --text-main: #1a202c;
+            --text-muted: #64748b;
+            --glow-cyan: 0 4px 12px rgba(79, 172, 254, 0.2);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            scroll-behavior: smooth;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            font-family: var(--font-body);
+            overflow-x: hidden;
+            transition: background-color 0.4s ease, color 0.4s ease;
+        }
+
+        /* Reading Progress Indicator */
+        #progress-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 4px;
+            background: linear-gradient(to right, var(--accent-cyan), var(--accent-red));
+            width: 0%;
+            z-index: 1000;
+            transition: width 0.1s linear;
+        }
+
+        /* Glassmorphism Global Class */
+        .glass-panel {
+            background: var(--bg-card);
+            backdrop-filter: blur(var(--blur-radius));
+            -webkit-backdrop-filter: blur(var(--blur-radius));
+            border: 1px solid var(--border-glass);
+            border-radius: 16px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+
+        .section-title {
+            font-family: var(--font-display);
+            font-size: 2rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 2rem;
+            text-align: center;
+            background: linear-gradient(135deg, #fff 30%, var(--accent-cyan));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            position: relative;
+        }
+
+        .section-title::after {
+            content: '';
+            display: block;
+            width: 60px;
+            height: 3px;
+            background: var(--accent-cyan);
+            margin: 0.5rem auto 0;
+            box-shadow: var(--glow-cyan);
+        }
+
+        /* ==========================================================================
+           2. BACKGROUND VISUAL EFFECTS & HUD ENVIRONMENT
+           ========================================================================== */
+        .hud-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+            background-image: 
+                linear-gradient(rgba(0, 242, 254, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 242, 254, 0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+
+        .siren-glow {
+            position: fixed;
+            top: -10%;
+            right: -10%;
+            width: 50vw;
+            height: 50vw;
+            background: radial-gradient(circle, rgba(255, 51, 102, 0.08) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: -1;
+            animation: pulse-siren 4s infinite alternate;
+        }
+
+        @keyframes pulse-siren {
+            0% { transform: scale(1); opacity: 0.6; }
+            100% { transform: scale(1.2); opacity: 1; }
+        }
+
+        /* ==========================================================================
+           3. STICKY NAVIGATION BAR
+           ========================================================================== */
+        .navbar {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            height: 70px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 2rem;
+            z-index: 999;
+            border-bottom: 1px solid var(--border-glass);
+            background: rgba(6, 9, 25, 0.75);
+            backdrop-filter: blur(10px);
+        }
+
+        .nav-left {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+        }
+
+        /* Premium Back Button Style */
+        .btn-back {
+            background: var(--bg-card);
+            border: 1px solid var(--border-glass);
+            color: var(--accent-cyan);
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            font-family: var(--font-display);
+            font-size: 0.8rem;
+            font-weight: 600;
+            letter-spacing: 1px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        .btn-back:hover {
+            border-color: var(--accent-cyan);
+            box-shadow: var(--glow-cyan);
+            transform: translateX(-4px);
+            color: #fff;
+        }
+
+        .nav-logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-family: var(--font-display);
+            font-weight: 700;
+            font-size: 1.25rem;
+            color: #fff;
+            text-decoration: none;
+        }
+
+        .nav-logo i {
+            color: var(--accent-cyan);
+            animation: pulse-glow 2s infinite;
+        }
+
+        .nav-controls {
+            display: flex;
+            align-items: center;
+            gap: 1.25rem;
+        }
+
+        .nav-btn {
+            background: transparent;
+            border: 1px solid var(--border-glass);
+            color: var(--text-main);
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .nav-btn:hover {
+            border-color: var(--accent-cyan);
+            box-shadow: var(--glow-cyan);
+            color: var(--accent-cyan);
+            transform: translateY(-2px);
+        }
+
+        .lang-select {
+            background: var(--bg-card);
+            border: 1px solid var(--border-glass);
+            color: var(--text-main);
+            padding: 0.4rem 0.8rem;
+            border-radius: 8px;
+            font-family: var(--font-body);
+            cursor: pointer;
+        }
+
+        /* ==========================================================================
+           4. EMERGENCY ALERT BANNER
+           ========================================================================== */
+        .alert-banner {
+            margin-top: 70px;
+            background: linear-gradient(90deg, #ff3366, #a1002b);
+            color: #fff;
+            padding: 0.75rem 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 4px 15px rgba(255, 51, 102, 0.3);
+            font-family: var(--font-display);
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .alert-content {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .alert-content i {
+            animation: blink 1s infinite;
+        }
+
+        .timer-display {
+            background: rgba(0,0,0,0.3);
+            padding: 0.25rem 0.75rem;
+            border-radius: 4px;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        /* ==========================================================================
+           5. HERO SECTION
+           ========================================================================== */
+        .hero {
+            padding: 4rem 2rem;
+            max-width: 1400px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4rem;
+            align-items: center;
+        }
+
+        .hero-text h1 {
+            font-family: var(--font-display);
+            font-size: 3.5rem;
+            font-weight: 800;
+            line-height: 1.2;
+            margin-bottom: 1.5rem;
+            background: linear-gradient(to right, #ffffff, var(--accent-cyan));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero-text p {
+            font-size: 1.1rem;
+            color: var(--text-muted);
+            margin-bottom: 2rem;
+            line-height: 1.6;
+        }
+
+        .badge-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .sys-badge {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            border-radius: 30px;
+            font-family: var(--font-display);
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .badge-red { background: rgba(255,53,102,0.15); border: 1px solid var(--accent-red); color: #ff3366; }
+        .badge-cyan { background: rgba(0,242,254,0.15); border: 1px solid var(--accent-cyan); color: var(--accent-cyan); }
+
+        /* ECG Line Asset Mockup */
+        .ecg-container {
+            width: 100%;
+            height: 80px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 8px;
+            overflow: hidden;
+            position: relative;
+            border: 1px solid var(--border-glass);
+        }
+
+        .ecg-svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        .ecg-path {
+            stroke: var(--accent-cyan);
+            stroke-width: 2;
+            fill: none;
+            stroke-dasharray: 1000;
+            stroke-dashoffset: 1000;
+            animation: draw-ecg 4s linear infinite;
+        }
+
+        @keyframes draw-ecg {
+            to { stroke-dashoffset: 0; }
+        }
+
+        .hero-visual {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .medical-hud-circle {
+            width: 350px;
+            height: 350px;
+            border-radius: 50%;
+            border: 2px dashed var(--border-glass);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            animation: rotate-hud 20s linear infinite;
+        }
+
+        .inner-bone-graphic {
+            position: absolute;
+            font-size: 6rem;
+            color: var(--accent-cyan);
+            text-shadow: var(--glow-cyan);
+            animation: pulse-glow 2.5s infinite alternate;
+        }
+
+        @keyframes rotate-hud {
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes pulse-glow {
+            0% { transform: scale(0.95); opacity: 0.8; box-shadow: 0 0 0 rgba(0,242,254,0); }
+            100% { transform: scale(1.05); opacity: 1; box-shadow: var(--glow-cyan); }
+        }
+
+        /* ==========================================================================
+           6. QUICK INFO CARDS SECTION
+           ========================================================================== */
+        .grid-section {
+            padding: 4rem 2rem;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .quick-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 2rem;
+        }
+
+        .quick-card {
+            padding: 2rem;
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .quick-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(45deg, transparent, rgba(0, 242, 254, 0.05), transparent);
+            transform: translateX(-100%);
+            transition: 0.6s;
+        }
+
+        .quick-card:hover::before {
+            transform: translateX(100%);
+        }
+
+        .quick-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--accent-cyan);
+            box-shadow: var(--glow-cyan);
+        }
+
+        .card-header-icon {
+            font-size: 2rem;
+            color: var(--accent-cyan);
+            margin-bottom: 1.25rem;
+        }
+
+        .quick-card h3 {
+            font-family: var(--font-display);
+            font-size: 1.25rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .quick-card p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+
+        /* ==========================================================================
+           7. SYMPTOMS DIAGNOSIS PANEL
+           ========================================================================== */
+        .symptoms-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .symptom-card {
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+            border-left: 4px solid var(--accent-blue);
+        }
+
+        .symptom-card.high-severity {
+            border-left-color: var(--accent-red);
+        }
+
+        .severity-indicator {
+            align-self: flex-start;
+            font-family: var(--font-display);
+            font-size: 0.7rem;
+            padding: 0.25rem 0.6rem;
+            border-radius: 4px;
+            margin-top: 1rem;
+            font-weight: 600;
+        }
+
+        .indicator-high { background: rgba(255,51,102,0.15); color: var(--accent-red); }
+        .indicator-med { background: rgba(79,172,254,0.15); color: var(--accent-blue); }
+
+        /* ==========================================================================
+           8. INTERACTIVE TYPES OF FRACTURES
+           ========================================================================== */
+        .types-tabs {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-bottom: 2.5rem;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            background: var(--bg-card);
+            border: 1px solid var(--border-glass);
+            color: var(--text-main);
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: var(--font-display);
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+        }
+
+        .tab-btn.active, .tab-btn:hover {
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+            color: #060919;
+            font-weight: 600;
+            border-color: transparent;
+            box-shadow: var(--glow-cyan);
+        }
+
+        .tab-content-container {
+            min-height: 250px;
+        }
+
+        .tab-pane {
+            display: none;
+            animation: slideUp 0.4s ease forwards;
+        }
+
+        .tab-pane.active {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 2.5rem;
+            align-items: center;
+        }
+
+        .tab-visual-mock {
+            height: 200px;
+            border: 1px dashed var(--border-glass);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 4rem;
+            color: var(--accent-blue);
+            background: rgba(0,0,0,0.2);
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ==========================================================================
+           9. TREATMENT TIMELINE SYSTEM
+           ========================================================================== */
+        .timeline-container {
+            position: relative;
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 2rem 0;
+        }
+
+        .timeline-container::before {
+            content: '';
+            position: absolute;
+            left: 50%;
+            top: 0;
+            width: 2px;
+            height: 100%;
+            background: linear-gradient(to bottom, var(--accent-cyan), var(--accent-red));
+            transform: translateX(-50%);
+        }
+
+        .timeline-item {
+            width: 50%;
+            padding: 1.5rem 2.5rem;
+            position: relative;
+            box-sizing: border-box;
+        }
+
+        .timeline-item:nth-child(odd) {
+            left: 0;
+            text-align: right;
+        }
+
+        .timeline-item:nth-child(even) {
+            left: 50%;
+            text-align: left;
+        }
+
+        .timeline-node {
+            position: absolute;
+            top: 2rem;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--bg-dark);
+            border: 3px solid var(--accent-cyan);
+            z-index: 5;
+        }
+
+        .timeline-item:nth-child(odd) .timeline-node { right: -10px; }
+        .timeline-item:nth-child(even) .timeline-node { left: -10px; }
+
+        .timeline-content {
+            padding: 1.5rem;
+        }
+
+        .step-num {
+            font-family: var(--font-display);
+            color: var(--accent-cyan);
+            font-weight: 800;
+            font-size: 1.2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        /* ==========================================================================
+           10. DO'S AND DON'TS CRITICAL MODULE
+           ========================================================================== */
+        .split-panel {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2.5rem;
+        }
+
+        .panel-column {
+            padding: 2rem;
+            border-radius: 16px;
+        }
+
+        .panel-column.dos-style { border-top: 4px solid var(--accent-green); }
+        .panel-column.donts-style { border-top: 4px solid var(--accent-red); }
+
+        .panel-header {
+            font-family: var(--font-display);
+            font-size: 1.5rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .list-item-wrapper {
+            list-style: none;
+        }
+
+        .list-item-wrapper li {
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: flex-start;
+            gap: 0.75rem;
+            line-height: 1.5;
+        }
+
+        .list-item-wrapper li i {
+            margin-top: 0.25rem;
+        }
+
+        .dos-style i { color: var(--accent-green); }
+        .donts-style i { color: var(--accent-red); }
+
+        /* ==========================================================================
+           11. CRITICAL RED ALERT / WARNING SIGNS
+           ========================================================================== */
+        .warning-container {
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        }
+
+        .warning-card {
+            border: 1px solid rgba(255,51,102,0.2);
+            padding: 1.5rem;
+            text-align: center;
+            transition: all 0.3s;
+        }
+
+        .warning-card:hover {
+            border-color: var(--accent-red);
+            box-shadow: var(--glow-red);
+            transform: scale(1.03);
+        }
+
+        .warning-card i {
+            color: var(--accent-red);
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+            animation: pulse-siren 2s infinite alternate;
+        }
+
+        .flash-label {
+            display: inline-block;
+            background: rgba(255,51,102,0.15);
+            color: var(--accent-red);
+            font-family: var(--font-display);
+            font-size: 0.75rem;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            margin-top: 0.75rem;
+            font-weight: 600;
+        }
+
+        /* ==========================================================================
+           12. CONTROL DASHBOARD ACTION SYSTEM
+           ========================================================================== */
+        .dashboard-actions {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 3rem;
+        }
+
+        .action-btn {
+            font-family: var(--font-display);
+            font-weight: 600;
+            padding: 1.25rem;
+            border-radius: 12px;
+            border: 1px solid var(--border-glass);
+            background: var(--bg-card);
+            color: #fff;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.75rem;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .action-btn::after {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            background: radial-gradient(circle, rgba(255,255,255,0.2) 0%, transparent 70%);
+            transform: scale(0);
+            transition: transform 0.5s ease-out;
+        }
+
+        .action-btn:active::after {
+            transform: scale(2);
+        }
+
+        .action-btn:hover {
+            transform: translateY(-4px);
+        }
+
+        .btn-sos {
+            background: linear-gradient(135deg, #ff3366, #ff0044);
+            border-color: transparent;
+            box-shadow: var(--glow-red);
+        }
+
+        .btn-sos:hover { box-shadow: 0 0 30px rgba(255,51,102,0.8); }
+
+        .btn-hosp {
+            border-color: var(--accent-cyan);
+            box-shadow: var(--glow-cyan);
+        }
+
+        /* Recovery Config Grid */
+        .recovery-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .recovery-card {
+            padding: 1.5rem;
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .recovery-icon-box {
+            font-size: 1.75rem;
+            color: var(--accent-cyan);
+            background: rgba(0,242,254,0.1);
+            width: 50px;
+            height: 50px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* ==========================================================================
+           13. HUD STREAM / RECOVERY & HOSPITALS MODULES
+           ========================================================================== */
+        .hospital-section {
+            display: grid;
+            grid-template-columns: 1.2fr 1fr;
+            gap: 2.5rem;
+        }
+
+        .map-mock-container {
+            height: 350px;
+            border-radius: 16px;
+            position: relative;
+            overflow: hidden;
+            border: 1px solid var(--border-glass);
+            background: #0b112c;
+        }
+
+        /* Abstract UI elements mapped via grid system inside the mock container */
+        .radar-scan {
+            position: absolute;
+            width: 200%;
+            height: 200%;
+            top: -50%;
+            left: -50%;
+            background: conic-gradient(from 0deg, rgba(0,242,254,0.08) 0deg, transparent 90deg);
+            animation: rotate-hud 6s linear infinite;
+        }
+
+        .map-pin {
+            position: absolute;
+            color: var(--accent-red);
+            font-size: 1.5rem;
+            animation: bouncePin 1s infinite alternate;
+        }
+
+        @keyframes bouncePin {
+            to { transform: translateY(-8px); }
+        }
+
+        .hospital-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .hospital-item {
+            padding: 1.25rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: background 0.2s;
+        }
+
+        .hospital-item:hover {
+            background: rgba(0, 242, 254, 0.05);
+        }
+
+        /* Interactive Video Module */
+        .video-wrapper {
+            position: relative;
+            padding-bottom: 56.25%; /* 16:9 aspect ratio */
+            height: 0;
+            overflow: hidden;
+            border-radius: 16px;
+            border: 1px solid var(--border-glass);
+            background: #000;
+        }
+
+        .video-placeholder-img {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(rgba(6,9,25,0.6), rgba(6,9,25,0.9)), radial-gradient(circle, rgba(79,172,254,0.2) 0%, transparent 70%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .play-hub-btn {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: var(--accent-cyan);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.75rem;
+            color: #060919;
+            box-shadow: var(--glow-cyan);
+            transition: all 0.3s;
+        }
+
+        .video-placeholder-img:hover .play-hub-btn {
+            transform: scale(1.1);
+            box-shadow: 0 0 25px var(--accent-cyan);
+        }
+
+        /* ==========================================================================
+           14. AI EMERGENCY CONSOLE / FLOATING ASSISTANT
+           ========================================================================== */
+        .ai-floating-trigger {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #060919;
+            font-size: 1.5rem;
+            cursor: pointer;
+            z-index: 1000;
+            box-shadow: var(--glow-cyan);
+            animation: float-ai 3s ease-in-out infinite;
+        }
+
+        .ai-pulse-wave {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 2px solid var(--accent-cyan);
+            animation: wave-out 2s infinite linear;
+        }
+
+        @keyframes float-ai {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        @keyframes wave-out {
+            0% { transform: scale(1); opacity: 1; }
+            100% { transform: scale(1.6); opacity: 0; }
+        }
+
+        /* AI Interactive Interface Popup Window */
+        .ai-chat-window {
+            position: fixed;
+            bottom: 100px;
+            right: 30px;
+            width: 380px;
+            height: 500px;
+            z-index: 1000;
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+            animation: slideUp 0.3s cubic-bezier(0.25, 0.8, 0.25, 1) forwards;
+        }
+
+        .ai-window-header {
+            padding: 1rem;
+            background: linear-gradient(90deg, rgba(13,20,47,0.9), rgba(6,9,25,0.9));
+            border-bottom: 1px solid var(--border-glass);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .ai-chat-body {
+            flex: 1;
+            padding: 1rem;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            background: rgba(6, 9, 25, 0.9);
+        }
+
+        .chat-bubble {
+            padding: 0.75rem 1rem;
+            border-radius: 12px;
+            max-width: 80%;
+            font-size: 0.9rem;
+            line-height: 1.4;
+        }
+
+        .bubble-ai {
+            background: var(--bg-card);
+            border: 1px solid var(--border-glass);
+            align-self: flex-start;
+        }
+
+        .bubble-user {
+            background: var(--accent-blue);
+            color: #060919;
+            align-self: flex-end;
+            font-weight: 500;
+        }
+
+        .ai-window-footer {
+            padding: 0.75rem;
+            background: rgba(13,20,47,0.9);
+            border-top: 1px solid var(--border-glass);
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .ai-input {
+            flex: 1;
+            background: rgba(0,0,0,0.3);
+            border: 1px solid var(--border-glass);
+            padding: 0.5rem 0.75rem;
+            border-radius: 8px;
+            color: #fff;
+            font-family: var(--font-body);
+        }
+
+        .ai-send-btn {
+            background: var(--accent-cyan);
+            border: none;
+            width: 38px;
+            height: 38px;
+            border-radius: 8px;
+            cursor: pointer;
+            color: #060919;
+        }
+
+        /* Accessibility Bar Integration */
+        .accessibility-panel {
+            display: flex;
+            justify-content: center;
+            gap: 1.5rem;
+            padding: 1rem;
+            background: rgba(0,0,0,0.2);
+            border-top: 1px solid var(--border-glass);
+            font-size: 0.85rem;
+        }
+
+        .access-link {
+            color: var(--text-muted);
+            cursor: pointer;
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+
+        .access-link:hover { color: var(--accent-cyan); }
+
+        /* ==========================================================================
+           15. FOOTER ARCHITECTURE
+           ========================================================================== */
+        footer {
+            border-top: 1px solid var(--border-glass);
+            background: #030611;
+            padding: 3rem 2rem 1rem;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        .footer-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 2fr repeat(3, 1fr);
+            gap: 3rem;
+            margin-bottom: 2.5rem;
+        }
+
+        .footer-brand h4 {
+            font-family: var(--font-display);
+            color: #fff;
+            margin-bottom: 1rem;
+        }
+
+        .footer-links-col h5 {
+            font-family: var(--font-display);
+            color: var(--accent-cyan);
+            margin-bottom: 1rem;
+            font-size: 0.95rem;
+        }
+
+        .footer-links-col ul {
+            list-style: none;
+        }
+
+        .footer-links-col li {
+            margin-bottom: 0.5rem;
+        }
+
+        .footer-links-col a {
+            color: var(--text-muted);
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+
+        .footer-links-col a:hover { color: #fff; }
+
+        .footer-base {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding-top: 1.5rem;
+            border-top: 1px solid rgba(255,255,255,0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.8rem;
+        }
+
+        /* ==========================================================================
+           16. RESPONSIVE DESIGN MEDIA QUERIES
+           ========================================================================== */
+        @media (max-width: 1024px) {
+            .hero { grid-template-columns: 1fr; text-align: center; gap: 2rem; }
+            .badge-container { justify-content: center; }
+            .tab-pane.active { grid-template-columns: 1fr; }
+            .timeline-container::before { left: 40px; }
+            .timeline-item { width: 100%; text-align: left !important; padding-left: 70px; padding-right: 0; }
+            .timeline-node { left: 30px !important; }
+            .split-panel { grid-template-columns: 1fr; }
+            .hospital-section { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 768px) {
+            .navbar { padding: 0 1rem; }
+            .nav-brand-text { display: none; }
+            .footer-content { grid-template-columns: 1fr; gap: 2rem; }
+            .ai-chat-window { width: calc(100vw - 40px); right: 20px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Top Reading Progress Indicator Line -->
+    <div id="progress-bar"></div>
+
+    <!-- HUD Background Environment Matrices -->
+    <div class="hud-overlay"></div>
+    <div class="siren-glow"></div>
+
+    <!-- STICKY NAVIGATION BAR -->
+    <nav class="navbar">
+        <div class="nav-left">
+            <!-- Premium Back to Dashboard Button -->
+            <button class="btn-back" onclick="navigateToDashboard()">
+                <i class="fa-solid fa-arrow-left"></i>
+            </button>
+            <a href="#" class="nav-logo">
+                <i class="fa-solid fa-heart-pulse"></i>
+                <span class="nav-brand-text">FIRST AID GUIDANCE SYSTEM</span>
+            </a>
+        </div>
+        <div class="nav-controls">
+            <select class="lang-select" aria-label="Language Selector">
+                <option value="en">EN (Global)</option>
+                <option value="es">ES (Español)</option>
+                <option value="fr">FR (Français)</option>
+            </select>
+            <button class="nav-btn" title="Toggle System Theme" onclick="toggleTheme()"><i class="fa-solid fa-circle-half-stroke"></i></button>
+            <button class="nav-btn" title="Notifications Console"><i class="fa-solid fa-bell"></i></button>
+            <button class="nav-btn" title="User Profile Hub"><i class="fa-solid fa-user-shield"></i></button>
+        </div>
+    </nav>
+
+    <!-- EMERGENCY ALERT BANNER -->
+    <div class="alert-banner">
+        <div class="alert-content">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            <span>CRITICAL ADVISORY: ACTIVE INJURY RESPONSE FIELD ACTIVATED</span>
+        </div>
+        <div class="timer-display">
+            ELAPSED RESCUE TIME: <span id="emergency-timer">00:00</span>
+        </div>
+    </div>
+
+    <!-- HERO SECTION -->
+    <header class="hero">
+        <div class="hero-text">
+            <div class="badge-container">
+                <span class="sys-badge badge-red"><i class="fa-solid fa-biohazard"></i> High Severity Protocol</span>
+                <span class="sys-badge badge-cyan"><i class="fa-solid fa-robot"></i> AI Validated Engine</span>
+            </div>
+            <h1>Fractures First Aid Guide</h1>
+            <p>Learn how to safely manage suspected bone fractures, safely stabilize anatomical structures, and direct operations dynamically before professional medical rescue crews establish on-site presence.</p>
+            <div class="ecg-container">
+                <svg class="ecg-svg" viewBox="0 0 400 80">
+                    <path class="ecg-path" d="M 0 40 L 120 40 L 130 20 L 140 60 L 150 40 L 240 40 L 250 10 L 260 70 L 270 40 L 400 40" />
+                </svg>
+            </div>
+        </div>
+        <div class="hero-visual">
+            <div class="medical-hud-circle"></div>
+            <i class="fa-solid fa-bone inner-bone-graphic"></i>
+        </div>
+    </header>
+
+    <!-- QUICK EMERGENCY INFORMATION CARDS -->
+    <main class="grid-section">
+        <h2 class="section-title">Quick Information Cards</h2>
+        <div class="quick-grid">
+            <div class="quick-card glass-panel">
+                <i class="fa-solid fa-circle-info card-header-icon"></i>
+                <h3>What is a Fracture?</h3>
+                <p>A break or structural disruption in the continuity of bone tissue, caused by high-impact forces, trauma stresses, or underlying structural conditions.</p>
+            </div>
+            <div class="quick-card glass-panel">
+                <i class="fa-solid fa-person-falling card-header-icon"></i>
+                <h3>Common Causes</h3>
+                <p>Vehicular impact forces, sports trauma injuries, severe physical slips, falls from heights, or pathological density decline factors.</p>
+            </div>
+            <div class="quick-card glass-panel">
+                <i class="fa-solid fa-shield-halved card-header-icon"></i>
+                <h3>Risk Level</h3>
+                <p>Ranges from basic localized tissue swelling to critical internal vascular punctures, neural damage, or high-risk systemic infection events.</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- SYMPTOMS IDENTIFICATION SECTION -->
+    <section class="grid-section">
+        <h2 class="section-title">Clinical Symptoms Directory</h2>
+        <div class="symptoms-grid">
+            <div class="symptom-card glass-panel high-severity">
+                <h3>Severe Pain</h3>
+                <p>Intense, sharp localized pain accelerating directly upon any joint articulation attempts.</p>
+                <span class="severity-indicator indicator-high">CRITICAL STATUS</span>
+            </div>
+            <div class="symptom-card glass-panel">
+                <h3>Swelling & Bruising</h3>
+                <p>Rapid extracellular fluid accumulation and vascular leakage around the perimeter of trauma.</p>
+                <span class="severity-indicator indicator-med">EVALUATE STATUS</span>
+            </div>
+            <div class="symptom-card glass-panel high-severity">
+                <h3>Visible Deformity</h3>
+                <p>Anatomical limb misalignment, unnatural rotational presentation, or visible length discrepancies.</p>
+                <span class="severity-indicator indicator-high">CRITICAL STATUS</span>
+            </div>
+            <div class="symptom-card glass-panel high-severity">
+                <h3>Bone Protrusion</h3>
+                <p>Structural elements piercing through surface dermal layers. High risk of compound contamination.</p>
+                <span class="severity-indicator indicator-high">CRITICAL EMERGENCY</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- INTERACTIVE TYPES OF FRACTURES MODULE -->
+    <section class="grid-section">
+        <h2 class="section-title">Classified Fracture Varieties</h2>
+        <div class="types-tabs">
+            <button class="tab-btn active" onclick="switchTab(event, 'closed')">Closed Fracture</button>
+            <button class="tab-btn" onclick="switchTab(event, 'open')">Open/Compound</button>
+            <button class="tab-btn" onclick="switchTab(event, 'greenstick')">Greenstick</button>
+            <button class="tab-btn" onclick="switchTab(event, 'comminuted')">Comminuted</button>
+        </div>
+        <div class="tab-content-container glass-panel style-pad" style="padding: 2.5rem;">
+            <!-- Tab Pane 1 -->
+            <div id="closed" class="tab-pane active">
+                <div class="tab-visual-mock"><i class="fa-solid fa-file-medical"></i></div>
+                <div>
+                    <h3>Closed Fracture Diagnostics</h3>
+                    <p style="color: var(--text-muted); margin-top: 0.5rem; line-height: 1.6;">The internal skeletal structure has fractured clean, but skin surfaces remain closed. Although external blood loss risk is minimal, internal tissue, nerve bundles, and circulatory channels must be evaluated for high-pressure trauma complications.</p>
+                </div>
+            </div>
+            <!-- Tab Pane 2 -->
+            <div id="open" class="tab-pane">
+                <div class="tab-visual-mock" style="color: var(--accent-red);"><i class="fa-solid fa-droplet"></i></div>
+                <div>
+                    <h3>Open / Compound Complications</h3>
+                    <p style="color: var(--text-muted); margin-top: 0.5rem; line-height: 1.6;">Bone elements have broken through external dermal envelopes. This is classified as a critical emergency that requires swift antiseptic precautions to prevent aggressive deep-tissue bone infections (osteomyelitis).</p>
+                </div>
+            </div>
+            <!-- Tab Pane 3 -->
+            <div id="greenstick" class="tab-pane">
+                <div class="tab-visual-mock"><i class="fa-solid fa-child"></i></div>
+                <div>
+                    <h3>Greenstick Structural Splits</h3>
+                    <p style="color: var(--text-muted); margin-top: 0.5rem; line-height: 1.6;">An incomplete break where the bone bends and cracks along one axis without snapping completely apart. This occurs highly across pediatric response units due to flexible, growing bone matrices.</p>
+                </div>
+            </div>
+            <!-- Tab Pane 4 -->
+            <div id="comminuted" class="tab-pane">
+                <div class="tab-visual-mock"><i class="fa-solid fa-burst"></i></div>
+                <div>
+                    <h3>Comminuted Fragmentation</h3>
+                    <p style="color: var(--text-muted); margin-top: 0.5rem; line-height: 1.6;">The target skeletal matrix has splintered or crushed into multiple fragments. These scenarios typically emerge from high-energy kinetic events like automotive collisions or deep-velocity workspace falls.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- INTERACTIVE TREATMENT TIMELINE -->
+    <section class="grid-section">
+        <h2 class="section-title">Critical Step-by-Step Response</h2>
+        <div class="timeline-container">
+            <div class="timeline-item">
+                <div class="timeline-node"></div>
+                <div class="timeline-content glass-panel">
+                    <div class="step-num">STEP 01</div>
+                    <h4>Assess Scene & Reassure</h4>
+                    <p style="color: var(--text-muted); font-size: 0.9rem;">Ensure the location is safe. Project calm energy to lower the patient's systemic adrenaline and heart rate.</p>
+                </div>
+            </div>
+            <div class="timeline-item">
+                <div class="timeline-node"></div>
+                <div class="timeline-content glass-panel">
+                    <div class="step-num">STEP 02</div>
+                    <h4>Immobilize Immediately</h4>
+                    <p style="color: var(--text-muted); font-size: 0.9rem;">Do not attempt to alter position variables. Secure structural positions precisely as found.</p>
+                </div>
+            </div>
+            <div class="timeline-item">
+                <div class="timeline-node"></div>
+                <div class="timeline-content glass-panel">
+                    <div class="step-num">STEP 03</div>
+                    <h4>Hemorrhage Control</h4>
+                    <p style="color: var(--text-muted); font-size: 0.9rem;">If surface skin structures are broken, introduce static sterile direct pressure dressings around structural paths.</p>
+                </div>
+            </div>
+            <div class="timeline-item">
+                <div class="timeline-node"></div>
+                <div class="timeline-content glass-panel">
+                    <div class="step-num">STEP 04</div>
+                    <h4>Apply Cold Compression</h4>
+                    <p style="color: var(--text-muted); font-size: 0.9rem;">Apply insulated ice sheets around regional profiles to reduce localized swelling and calm pain arcs.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- DO'S AND DON'TS CRITICAL INTERFACE -->
+    <section class="grid-section">
+        <div class="split-panel">
+            <div class="panel-column glass-panel dos-style">
+                <div class="panel-header"><i class="fa-solid fa-square-check"></i> PROVEN DIRECT DO'S</div>
+                <ul class="list-item-wrapper">
+                    <li><i class="fa-solid fa-circle-check"></i> Keep the injured structural area completely still and supported.</li>
+                    <li><i class="fa-solid fa-circle-check"></i> Create makeshift splints using rigid timber elements or folded paper volumes.</li>
+                    <li><i class="fa-solid fa-circle-check"></i> Check regular circulatory pulses below the level of the injury.</li>
+                </ul>
+            </div>
+            <div class="panel-column glass-panel donts-style">
+                <div class="panel-header"><i class="fa-solid fa-square-xmark"></i> CRITICAL SYSTEM DON'TS</div>
+                <ul class="list-item-wrapper">
+                    <li><i class="fa-solid fa-circle-xmark"></i> Never try to manually realign or force protruding bones back into skin slots.</li>
+                    <li><i class="fa-solid fa-circle-xmark"></i> Avoid massaging or aggressively cleansing localized injury perimeters.</li>
+                    <li><i class="fa-solid fa-circle-xmark"></i> Do not administer oral foods or liquids, as emergency surgical sedation may be required.</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- RED ALERT / WARNING SIGNS SECTION -->
+    <section class="grid-section">
+        <h2 class="section-title" style="background: linear-gradient(to right, #fff, var(--accent-red)); -webkit-background-clip: text;">High Danger Warnings</h2>
+        <div class="symptoms-grid warning-container">
+            <div class="warning-card glass-panel">
+                <i class="fa-solid fa-skull-crossbones"></i>
+                <h4>Arterial Spraying</h4>
+                <p style="color:var(--text-muted); font-size:0.85rem; margin-top:0.5rem;">Uncontrolled pumping blood flows requiring immediate tactical tourniquet setups.</p>
+                <span class="flash-label">IMMEDIATE HAZARD</span>
+            </div>
+            <div class="warning-card glass-panel">
+                <i class="fa-solid fa-snowflake"></i>
+                <h4>Ischemic Cyanosis</h4>
+                <p style="color:var(--text-muted); font-size:0.85rem; margin-top:0.5rem;">Cold, pale, or blue-tinted extremities indicating complete downstream blockages.</p>
+                <span class="flash-label">VASCULAR COLLAPSE</span>
+            </div>
+            <div class="warning-card glass-panel">
+                <i class="fa-solid fa-heart-crack"></i>
+                <h4>Systemic Shock</h4>
+                <p style="color:var(--text-muted); font-size:0.85rem; margin-top:0.5rem;">Rapid breathing, cold clammy dermal layers, and sudden loss of cognitive focus.</p>
+                <span class="flash-label">LIFE THREAT</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- CONTROL PANEL ACTIONS & RECOVERY -->
+    <section class="grid-section">
+        <h2 class="section-title">Emergency Action Panel</h2>
+        <div class="dashboard-actions">
+            <button class="action-btn btn-sos" onclick="triggerAlert('SOS Dispatch Sequence Initiated. Fetching GPS coordinates...')">
+                <i class="fa-solid fa-phone"></i> CALL EMERGENCY 911
+            </button>
+            <button class="action-btn btn-hosp" onclick="scrollToElement('hospitals-anchor')">
+                <i class="fa-solid fa-map-location-dot"></i> NEARBY HOSPITALS
+            </button>
+            <button class="action-btn" onclick="window.print()">
+                <i class="fa-solid fa-print"></i> PRINT OFFLINE SHEET
+            </button>
+        </div>
+
+        <h3 style="font-family: var(--font-display); margin-bottom: 1.5rem; color: var(--accent-cyan);">Long-Term Recovery Management</h3>
+        <div class="recovery-grid">
+            <div class="recovery-card glass-panel">
+                <div class="recovery-icon-box"><i class="fa-solid fa-bed"></i></div>
+                <div>
+                    <h4>Absolute Matrix Rest</h4>
+                    <p style="color:var(--text-muted); font-size:0.85rem;">Enforce absolute immobility metrics during initial structural stabilization phases.</p>
+                </div>
+            </div>
+            <div class="recovery-card glass-panel">
+                <div class="recovery-icon-box"><i class="fa-solid fa-wheat-awn"></i></div>
+                <div>
+                    <h4>Nutritional Architecture</h4>
+                    <p style="color:var(--text-muted); font-size:0.85rem;">Ingest advanced levels of Vitamin D3, Calcium ions, and structural trace proteins.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- EDUCATIONAL VIDEO DEMONSTRATION -->
+    <section class="grid-section">
+        <h2 class="section-title">Video Demonstration</h2>
+        <div class="video-wrapper">
+            <div class="video-placeholder-img" onclick="this.innerHTML='<iframe src=\'https://www.youtube.com/embed/2v8vlXgGXmE?autoplay=1\' style=\'position:absolute;top:0;left:0;width:100%;height:100%;border:0;\' allow=\'autoplay; encrypted-media\' allowfullscreen></iframe>'">
+                <div class="play-hub-btn"><i class="fa-solid fa-play"></i></div>
+                <h4 style="margin-top: 1.5rem; font-family: var(--font-display);">Initialize Fracture First Aid Training Video</h4>
+                <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 0.5rem;">Click to establish live stream link feed</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- GEOLOCATION / NEARBY HOSPITALS MONITOR -->
+    <section id="hospitals-anchor" class="grid-section">
+        <h2 class="section-title">Regional Emergency Traumatology Centers</h2>
+        <div class="hospital-section">
+            <div class="map-mock-container">
+                <div class="radar-scan"></div>
+                <div class="map-pin" style="top: 40%; left: 35%;"><i class="fa-solid fa-hospital"></i></div>
+                <div class="map-pin" style="top: 65%; left: 70%; color: var(--accent-cyan);"><i class="fa-solid fa-user-pin"></i></div>
+                <div style="position: absolute; bottom: 10px; left: 10px; font-family: var(--font-display); font-size: 0.75rem; background: rgba(0,0,0,0.6); padding: 0.25rem 0.5rem; border-radius: 4px;">RADAR MAP HUD STREAM ACTIVE</div>
+            </div>
+            <div class="hospital-list">
+                <div class="hospital-item glass-panel">
+                    <div>
+                        <h4 style="font-family: var(--font-display);">Metro Level-1 Trauma Center</h4>
+                        <p style="font-size:0.8rem; color:var(--text-muted);">Distance: 2.4 km | System Queue Status: Nominal</p>
+                    </div>
+                    <button class="nav-btn" onclick="triggerAlert('Routing to Metro Level-1')"><i class="fa-solid fa-location-arrow"></i></button>
+                </div>
+                <div class="hospital-item glass-panel">
+                    <div>
+                        <h4 style="font-family: var(--font-display);">St. Jude Emergency Hospital</h4>
+                        <p style="font-size:0.8rem; color:var(--text-muted);">Distance: 5.1 km | System Queue Status: Delayed</p>
+                    </div>
+                    <button class="nav-btn" onclick="triggerAlert('Routing to St. Jude Hospital')"><i class="fa-solid fa-location-arrow"></i></button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- INTERACTIVE AI EMERGENCY FLOATING ASSISTANT -->
+    <div class="ai-floating-trigger" onclick="toggleAIChat()" title="Open AI Emergency Terminal">
+        <div class="ai-pulse-wave"></div>
+        <i class="fa-solid fa-robot"></i>
+    </div>
+
+    <!-- AI CHAT TERMINAL WINDOW CONTAINER -->
+    <div id="ai-chat-box" class="ai-chat-window glass-panel">
+        <div class="ai-window-header">
+            <div style="display:flex; align-items:center; gap:0.5rem;">
+                <i class="fa-solid fa-circle-nodes" style="color: var(--accent-cyan);"></i>
+                <span style="font-family: var(--font-display); font-size:0.85rem; font-weight:600;">MED-AI CORE v4.2</span>
+            </div>
+            <button onclick="toggleAIChat()" style="background:transparent; border:none; color:#fff; cursor:pointer;"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div id="chat-body" class="ai-chat-body">
+            <div class="chat-bubble bubble-ai">
+                System online. Report any physical symptoms or deployment metrics. Is there bone displacement visible?
+            </div>
+        </div>
+        <div class="ai-window-footer">
+            <input type="text" id="ai-input-field" class="ai-input" placeholder="Type diagnostic queries..." onkeydown="if(event.key === 'Enter') sendAIMessage()">
+            <button class="ai-send-btn" onclick="sendAIMessage()"><i class="fa-solid fa-paper-plane"></i></button>
+        </div>
+    </div>
+
+    <!-- ACCESSIBILITY CAPABILITY CONTROL RETAINER -->
+    <div class="accessibility-panel">
+        <div>ACCESSIBILITY INTERACTION ENGINE:</div>
+        <div class="access-link" onclick="adjustTextSize(1)">Enlarge Text <i class="fa-solid fa-font"></i></div>
+        <div class="access-link" onclick="adjustTextSize(-1)">Normalize Text</div>
+        <div class="access-link" onclick="triggerTTS()">Audio Synthesis Readout <i class="fa-solid fa-volume-high"></i></div>
+    </div>
+
+    <!-- FOOTER SYSTEM ARCHITECTURE -->
+    <footer>
+        <div class="footer-content">
+            <div class="footer-brand">
+                <h4>FIRST AID GUIDANCE PLATFORM</h4>
+                <p style="font-size: 0.85rem; line-height: 1.6;">Providing high-fidelity, immediate triage visual matrices and diagnostic data layouts during critical primary rescue timelines.</p>
+            </div>
+            <div class="footer-links-col">
+                <h5>Platform Services</h5>
+                <ul>
+                    <li><a href="#">Burns Module</a></li>
+                    <li><a href="#">Cardiac Arrest Suite</a></li>
+                    <li><a href="#">Toxin Protocols</a></li>
+                </ul>
+            </div>
+            <div class="footer-links-col">
+                <h5>Regulatory Info</h5>
+                <ul>
+                    <li><a href="#">Clinical Advisory Board</a></li>
+                    <li><a href="#">Privacy Framework</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer-base">
+            <div>© 2026 Emergency First Aid Guidance System. Developed for premium cross-platform responsive operational standards.</div>
+            <div style="color: var(--accent-red); font-family: var(--font-display);"><i class="fa-solid fa-shield-heart"></i> SECURE HEALTH LINK</div>
+        </div>
+    </footer>
+    <script>
+        // Back Button Router Action
+        function navigateToDashboard() {
+            // Checks if a browser history entry exists to slide back naturally
+            if (window.history.length > 1) {
+                window.history.back();
+            } else {
+                // Secure fallback logic to keep client within web app environment
+                triggerAlert("Redirecting route to system home node layout configuration...");
+            }
+        }
+
+        // Emergency Mission Elapsed Clock Loop
+        let secondsElapsed = 0;
+        const timerElement = document.getElementById('emergency-timer');
+        setInterval(() => {
+            secondsElapsed++;
+            const mins = Math.floor(secondsElapsed / 60).toString().padStart(2, '0');
+            const secs = (secondsElapsed % 60).toString().padStart(2, '0');
+            timerElement.textContent = `${mins}:${secs}`;
+        }, 1000);
+
+        // Scroll Tracking Progress Bar System
+        window.addEventListener('scroll', () => {
+            const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+            const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            const scrolled = (winScroll / height) * 100;
+            document.getElementById('progress-bar').style.width = scrolled + '%';
+        });
+
+        // Tab Switching Logistics Engine
+        function switchTab(event, tabId) {
+            const container = event.target.closest('.grid-section');
+            container.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            container.querySelectorAll('.tab-pane').forEach(pane => pane.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(tabId).classList.add('active');
+        }
+
+        // Toggle UI Floating AI Chat Box Matrix
+        function toggleAIChat() {
+            const chatWindow = document.getElementById('ai-chat-box');
+            chatWindow.style.display = (chatWindow.style.display === 'flex') ? 'none' : 'flex';
+        }
+
+        // Interactive AI Chat Engine Simulation
+        function sendAIMessage() {
+            const input = document.getElementById('ai-input-field');
+            const queryText = input.value.trim();
+            if(!queryText) return;
+
+            const chatBody = document.getElementById('chat-body');
+
+            // Append User Query Bubble
+            const userBubble = document.createElement('div');
+            userBubble.className = 'chat-bubble bubble-user';
+            userBubble.textContent = queryText;
+            chatBody.appendChild(userBubble);
+            input.value = '';
+
+            // Generate Automated Medical Diagnostic Response Node
+            setTimeout(() => {
+                const aiBubble = document.createElement('div');
+                aiBubble.className = 'chat-bubble bubble-ai';
+                aiBubble.textContent = "Query acknowledged. Splint structural perimeters immediately and check downstream circulatory pulses. Do not manipulate the limb location.";
+                chatBody.appendChild(aiBubble);
+                chatBody.scrollTop = chatBody.scrollHeight;
+            }, 750);
+        }
+
+        // Global Dynamic UI Dark/Light Style Swapping System
+        function toggleTheme() {
+            const currentTheme = document.documentElement.getAttribute('data-theme');
+            const targetTheme = (currentTheme === 'light') ? 'dark' : 'light';
+            document.documentElement.setAttribute('data-theme', targetTheme);
+        }
+
+        // Text Size Accessibility Adjustment Engine
+        let currentFontSizeMultiplier = 1;
+        function adjustTextSize(direction) {
+            currentFontSizeMultiplier += (direction * 0.1);
+            // Lock scale boundary values between 0.8 and 1.4
+            currentFontSizeMultiplier = Math.max(0.8, Math.min(currentFontSizeMultiplier, 1.4));
+            document.body.style.fontSize = `${currentFontSizeMultiplier}rem`;
+        }
+
+        // Text-To-Speech Audio Synthesis Accessibility Function
+        function triggerTTS() {
+            if ('speechSynthesis' in window) {
+                const textToRead = "Fractures First Aid Guide. Learn how to safely manage suspected bone fractures and stabilize anatomical structures before medical assistance arrives.";
+                const utterance = new SpeechSynthesisUtterance(textToRead);
+                window.speechSynthesis.speak(utterance);
+            } else {
+                alert("Speech synthesis feature is unsupported by this system configuration browser environment.");
+            }
+        }
+
+        // Action Alert Notification System Trigger Hook
+        function triggerAlert(msg) {
+            alert(`[SYSTEM HUD ALERT]: ${msg}`);
+        }
+
+        // Viewport Target Element Scroll Anchor Utility Function
+        function scrollToElement(id) {
+            document.getElementById(id).scrollIntoView({ behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>

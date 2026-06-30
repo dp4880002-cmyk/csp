@@ -1,0 +1,1666 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Profile | First Aid Guidance System</title>
+    
+    <!-- Google Fonts & Font Awesome Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* ------------------------------------ */
+        /* GLOBAL DESIGN VARIABLES & THEMES     */
+        /* ------------------------------------ */
+        :root {
+            --bg-base: #03030c;
+            --bg-surface: rgba(10, 12, 30, 0.6);
+            --border-glass: rgba(255, 255, 255, 0.08);
+            --neon-cyan: #00f0ff;
+            --neon-cyan-glow: rgba(0, 240, 255, 0.25);
+            --neon-blue: #0066ff;
+            --neon-blue-glow: rgba(0, 102, 255, 0.25);
+            --emergency-red: #ff2a2a;
+            --emergency-red-glow: rgba(255, 42, 42, 0.45);
+            --neon-green: #39ff14;
+            --text-primary: #ffffff;
+            --text-secondary: #8da2bb;
+            --card-hover: rgba(18, 22, 48, 0.85);
+            --hud-grid: linear-gradient(rgba(0, 240, 255, 0.006) 1px, transparent 1px),
+                        linear-gradient(90deg, rgba(0, 240, 255, 0.006) 1px, transparent 1px);
+        }
+
+        [data-theme="light"] {
+            --bg-base: #f4f6fc;
+            --bg-surface: rgba(255, 255, 255, 0.85);
+            --border-glass: rgba(0, 0, 0, 0.08);
+            --neon-cyan: #009cb0;
+            --neon-cyan-glow: rgba(0, 156, 176, 0.15);
+            --neon-blue: #0044cc;
+            --neon-blue-glow: rgba(0, 68, 204, 0.15);
+            --emergency-red: #cc1111;
+            --emergency-red-glow: rgba(204, 17, 17, 0.2);
+            --neon-green: #00aa11;
+            --text-primary: #0b0f19;
+            --text-secondary: #52647c;
+            --card-hover: rgba(255, 255, 255, 0.98);
+            --hud-grid: linear-gradient(rgba(0, 156, 176, 0.015) 1px, transparent 1px),
+                        linear-gradient(90deg, rgba(0, 156, 176, 0.015) 1px, transparent 1px);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+            transition: background-color 0.3s, border-color 0.3s;
+        }
+
+        body {
+            background-color: var(--bg-base);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+            padding-bottom: 60px;
+            animation: bodyFadeIn 0.5s ease-out;
+        }
+
+        /* ------------------------------------ */
+        /* BACKGROUND HUD HEALTHCARE EFFECTS   */
+        /* ------------------------------------ */
+        .hud-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            z-index: 1; pointer-events: none;
+        }
+
+        .hud-grid-mesh {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-image: var(--hud-grid);
+            background-size: 40px 40px;
+        }
+
+        .ambient-glow-red {
+            position: absolute;
+            top: -10%; right: -10%; width: 50%; height: 50%;
+            background: radial-gradient(circle, rgba(255, 42, 42, 0.03) 0%, transparent 70%);
+            animation: ambientPulse 6s infinite alternate ease-in-out;
+        }
+
+        .ambient-glow-blue {
+            position: absolute;
+            bottom: -10%; left: -10%; width: 50%; height: 50%;
+            background: radial-gradient(circle, rgba(0, 102, 255, 0.04) 0%, transparent 70%);
+            animation: ambientPulse 8s infinite alternate ease-in-out;
+        }
+
+        .ecg-line {
+            position: absolute;
+            bottom: 5%; right: 5%; width: 300px; height: 60px;
+            opacity: 0.04;
+        }
+
+        /* ------------------------------------ */
+        /* STICKY NAVIGATION BAR                */
+        /* ------------------------------------ */
+        .navbar {
+            position: sticky;
+            top: 0; z-index: 100;
+            background: var(--bg-surface);
+            border-bottom: 1px solid var(--border-glass);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            padding: 0.75rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        @media (max-width: 768px) { .navbar { padding: 0.75rem 1rem; } }
+
+        .nav-cluster {
+            display: flex;
+            align-items: center;
+            gap: 1.25rem;
+        }
+
+        .nav-action-btn {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-glass);
+            color: var(--text-primary);
+            width: 40px; height: 40px;
+            border-radius: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .nav-action-btn:hover {
+            border-color: var(--neon-cyan);
+            box-shadow: 0 0 10px var(--neon-cyan-glow);
+            background: var(--card-hover);
+        }
+
+        .app-branding-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .app-logo-icon {
+            color: var(--neon-cyan);
+            font-size: 1.4rem;
+            filter: drop-shadow(0 0 5px var(--neon-cyan-glow));
+            animation: pulseEcg 2s infinite;
+        }
+
+        .app-title-text {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        @media (max-width: 540px) { .app-title-text { display: none; } }
+
+        .nav-system-heading {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.1rem;
+            font-weight: 900;
+            letter-spacing: 1px;
+            text-align: center;
+        }
+
+        .alert-dot::after {
+            content: '';
+            position: absolute;
+            top: 11px; right: 11px;
+            width: 7px; height: 7px;
+            background: var(--emergency-red);
+            border-radius: 50%;
+            box-shadow: 0 0 8px var(--emergency-red);
+        }
+
+        /* ------------------------------------ */
+        /* MAIN PROFILE LAYOUT CONTROLLER       */
+        /* ------------------------------------ */
+        .profile-container {
+            position: relative;
+            z-index: 10;
+            max-width: 1300px;
+            margin: 2rem auto;
+            padding: 0 1.5rem;
+        }
+
+        @media (max-width: 768px) { .profile-container { margin: 1rem auto; padding: 0 0.75rem; } }
+
+        .page-header-block {
+            margin-bottom: 2rem;
+        }
+
+        .page-header-block h2 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2.2rem;
+            font-weight: 900;
+            letter-spacing: 1px;
+            background: linear-gradient(135deg, #ffffff 40%, var(--text-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* MAIN TWO-COLUMN DASHBOARD HUB */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 360px 1fr;
+            gap: 1.75rem;
+            align-items: start;
+        }
+
+        @media (max-width: 1024px) {
+            .dashboard-grid { grid-template-columns: 1fr; }
+        }
+
+        /* ------------------------------------ */
+        /* REUSABLE GLASSMORPHISM SHIELD PANELS */
+        /* ------------------------------------ */
+        .glass-shield-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-glass);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 24px;
+            padding: 1.75rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            transform: translateY(0);
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.3s;
+            animation: slideUpSection 0.4s ease-out forwards;
+        }
+
+        .glass-shield-card:hover {
+            transform: translateY(-4px);
+        }
+
+        .card-header-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border-glass);
+            padding-bottom: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .card-title-group {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .card-title-group i {
+            font-size: 1.25rem;
+            color: var(--neon-cyan);
+        }
+
+        .card-title-group h3 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.05rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        /* ------------------------------------ */
+        /* LEFT SIDEBAR: INSTANT PROFILE CARD   */
+        /* ------------------------------------ */
+        .profile-summary-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .avatar-master-hub {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            padding: 1rem 0;
+        }
+
+        .avatar-outer-glow-ring {
+            position: relative;
+            width: 130px; height: 130px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--neon-cyan), var(--neon-blue));
+            padding: 4px;
+            box-shadow: 0 0 20px rgba(0, 240, 255, 0.15);
+            margin-bottom: 1.25rem;
+        }
+
+        .avatar-image-mask {
+            width: 100%; height: 100%;
+            border-radius: 50%;
+            background: #101424;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        .avatar-image-mask img {
+            width: 100%; height: 100%;
+            object-fit: cover;
+        }
+
+        .avatar-image-mask i {
+            font-size: 3.5rem;
+            color: var(--text-secondary);
+        }
+
+        .online-pulse-beacon {
+            position: absolute;
+            bottom: 8px; right: 8px;
+            width: 16px; height: 16px;
+            background: var(--neon-green);
+            border: 3px solid #060919;
+            border-radius: 50%;
+            box-shadow: 0 0 10px var(--neon-green);
+        }
+
+        .online-pulse-beacon::before {
+            content: '';
+            position: absolute;
+            top: -3px; left: -3px; width: 16px; height: 16px;
+            border-radius: 50%;
+            border: 2px solid var(--neon-green);
+            animation: beaconGlow 1.8s infinite ease-out;
+        }
+
+        .user-identity-meta h4 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin-bottom: 0.35rem;
+        }
+
+        .user-identity-meta p {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.2rem;
+        }
+
+        .status-badge-capsule {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            background: rgba(57, 255, 20, 0.1);
+            border: 1px solid var(--neon-green);
+            color: var(--neon-green);
+            padding: 0.35rem 0.85rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-top: 0.75rem;
+        }
+
+        .status-badge-capsule.alert-state {
+            background: rgba(255, 42, 42, 0.1);
+            border-color: var(--emergency-red);
+            color: var(--emergency-red);
+            box-shadow: 0 0 10px var(--emergency-red-glow);
+        }
+
+        /* ------------------------------------ */
+        /* RIGHT AREA: WORKSPACE CONTROL DECKS  */
+        /* ------------------------------------ */
+        .settings-workspace-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 1.75rem;
+        }
+
+        /* GRID FOR INPUT FIELDS ELEMENTS */
+        .form-input-matrix {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1.25rem;
+        }
+
+        @media (max-width: 640px) {
+            .form-input-matrix { grid-template-columns: 1fr; }
+        }
+
+        .input-form-node {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .input-form-node label {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .interactive-field-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .interactive-field-wrapper i {
+            position: absolute;
+            left: 1rem;
+            color: var(--neon-cyan);
+            font-size: 0.95rem;
+            pointer-events: none;
+        }
+
+        .dashboard-input-control {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.25);
+            border: 1px solid var(--border-glass);
+            border-radius: 12px;
+            padding: 0.75rem 1rem 0.75rem 2.5rem;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            outline: none;
+        }
+
+        .dashboard-input-control:focus {
+            border-color: var(--neon-cyan);
+            box-shadow: 0 0 12px var(--neon-cyan-glow);
+        }
+
+        .dashboard-input-control:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        /* ------------------------------------ */
+        /* SAVED EMERGENCY CONTACT CARDS SECTION*/
+        /* ------------------------------------ */
+        .contacts-flex-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 1rem;
+        }
+
+        .contact-identity-card {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-glass);
+            border-radius: 16px;
+            padding: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .contact-identity-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; width: 4px; height: 100%;
+            background: var(--neon-blue);
+        }
+
+        .contact-identity-card.priority-ems::before {
+            background: var(--emergency-red);
+        }
+
+        .contact-header-strip {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .contact-avatar-badge {
+            width: 44px; height: 44px;
+            border-radius: 12px;
+            background: rgba(0, 102, 255, 0.15);
+            color: var(--neon-blue);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.1rem;
+        }
+
+        .priority-ems .contact-avatar-badge {
+            background: rgba(255, 42, 42, 0.15);
+            color: var(--emergency-red);
+        }
+
+        .contact-core-meta h4 {
+            font-size: 0.95rem;
+            font-weight: 700;
+        }
+
+        .contact-core-meta p {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        .contact-telephony-link {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .contact-operations-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-top: 1px solid var(--border-glass);
+            padding-top: 0.75rem;
+            margin-top: 0.25rem;
+        }
+
+        .action-icon-link {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 0.85rem;
+            padding: 0.25rem;
+        }
+
+        .action-icon-link:hover {
+            color: var(--neon-cyan);
+        }
+
+        .action-icon-link.delete-trigger:hover {
+            color: var(--emergency-red);
+        }
+
+        .quick-dial-btn {
+            background: linear-gradient(135deg, var(--neon-blue), #0044cc);
+            border: none; color: white;
+            padding: 0.4rem 1rem;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+
+        .priority-ems .quick-dial-btn {
+            background: linear-gradient(135deg, var(--emergency-red), #b30000);
+            box-shadow: 0 0 10px rgba(255, 42, 42, 0.2);
+        }
+
+        /* ------------------------------------ */
+        /* MEDICAL CONDITIONS MATRIX SELECTION  */
+        /* ------------------------------------ */
+        .medical-conditions-matrix {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .condition-toggle-card {
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--border-glass);
+            border-radius: 16px;
+            padding: 1rem;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: relative;
+        }
+
+        .condition-toggle-card:hover {
+            border-color: rgba(0, 240, 255, 0.3);
+            background: rgba(255,255,255,0.01);
+        }
+
+        .condition-toggle-card.selected {
+            border-color: var(--emergency-red);
+            background: rgba(255, 42, 42, 0.03);
+            box-shadow: 0 0 12px rgba(255, 42, 42, 0.1);
+        }
+
+        .condition-info-block h4 {
+            font-size: 0.9rem;
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+        }
+
+        .risk-rating-indicator {
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-secondary);
+        }
+
+        .selected .risk-rating-indicator {
+            color: var(--emergency-red);
+        }
+
+        .condition-checkbox-wrapper {
+            width: 20px; height: 20px;
+            border-radius: 6px;
+            border: 2px solid var(--border-glass);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: transparent;
+            font-size: 0.7rem;
+        }
+
+        .selected .condition-checkbox-wrapper {
+            background: var(--emergency-red);
+            border-color: var(--emergency-red);
+            color: white;
+        }
+
+        .medical-notes-area {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.25);
+            border: 1px solid var(--border-glass);
+            border-radius: 12px;
+            padding: 0.85rem 1rem;
+            color: var(--text-primary);
+            font-size: 0.9rem;
+            outline: none;
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .medical-notes-area:focus {
+            border-color: var(--neon-cyan);
+            box-shadow: 0 0 12px var(--neon-cyan-glow);
+        }
+
+        /* ------------------------------------ */
+        /* LANGUAGE SETTINGS COMPONENT MODULE   */
+        /* ------------------------------------ */
+        .language-picker-track {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+        }
+
+        .language-option-chip {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-glass);
+            color: var(--text-secondary);
+            padding: 0.6rem 1.25rem;
+            border-radius: 14px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .language-option-chip:hover {
+            color: var(--text-primary);
+            border-color: var(--neon-cyan);
+        }
+
+        .language-option-chip.active-culture {
+            background: rgba(0, 240, 255, 0.08);
+            border-color: var(--neon-cyan);
+            color: var(--neon-cyan);
+            box-shadow: 0 0 12px var(--neon-cyan-glow);
+        }
+
+        /* ------------------------------------ */
+        /* MODERN PREFERENCES TOGGLE SWITCHES   */
+        /* ------------------------------------ */
+        .preference-rows-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+        }
+
+        .preference-control-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .preference-text-group h4 {
+            font-size: 0.95rem;
+            font-weight: 700;
+            margin-bottom: 0.2rem;
+        }
+
+        .preference-text-group p {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        /* MODERN SLIDER ARCHITECTURE */
+        .neon-toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 46px; height: 24px;
+            flex-shrink: 0;
+        }
+
+        .neon-toggle-switch input {
+            opacity: 0; width: 0; height: 0;
+        }
+
+        .toggle-slider-rail {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: rgba(255,255,255,0.1);
+            border-radius: 24px;
+            border: 1px solid var(--border-glass);
+        }
+
+        .toggle-slider-rail::before {
+            content: "";
+            position: absolute;
+            height: 16px; width: 16px;
+            left: 3px; bottom: 3px;
+            background-color: var(--text-secondary);
+            border-radius: 50%;
+            transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        input:checked + .toggle-slider-rail {
+            background-color: rgba(0, 240, 255, 0.15);
+            border-color: var(--neon-cyan);
+        }
+
+        input:checked + .toggle-slider-rail::before {
+            transform: translateX(22px);
+            background-color: var(--neon-cyan);
+            box-shadow: 0 0 8px var(--neon-cyan-glow);
+        }
+
+        /* ------------------------------------ */
+        /* EMERGENCY DATA SUMMARY CARD          */
+        /* ------------------------------------ */
+        .summary-indicators-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .summary-metric-node {
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--border-glass);
+            border-radius: 14px;
+            padding: 0.85rem;
+            text-align: center;
+        }
+
+        .summary-metric-node .metric-counter {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--neon-cyan);
+            margin-bottom: 0.15rem;
+        }
+
+        .summary-metric-node .metric-label {
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+        }
+
+        .timestamp-log-footer {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            text-align: center;
+            border-top: 1px solid var(--border-glass);
+            padding-top: 0.75rem;
+        }
+
+        /* ------------------------------------ */
+        /* SYSTEM MATRIX ACTION CONTROL PANEL   */
+        /* ------------------------------------ */
+        .global-operations-cluster {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            width: 100%;
+        }
+
+        .operation-execution-btn {
+            flex: 1;
+            min-width: 140px;
+            padding: 0.85rem 1.5rem;
+            border-radius: 14px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            border: 1px solid var(--border-glass);
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.02);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .operation-execution-btn.save-master {
+            background: linear-gradient(135deg, var(--neon-blue), #0044cc);
+            border: none;
+            box-shadow: 0 4px 15px var(--neon-blue-glow);
+        }
+
+        .operation-execution-btn.save-master:hover {
+            box-shadow: 0 0 20px rgba(0, 102, 255, 0.5);
+        }
+
+        .operation-execution-btn:hover:not(.save-master) {
+            background: var(--card-hover);
+            border-color: var(--text-secondary);
+        }
+
+        .operation-execution-btn.backup-trigger {
+            border-color: var(--neon-cyan);
+            color: var(--neon-cyan);
+        }
+
+        .operation-execution-btn.backup-trigger:hover {
+            background: rgba(0, 240, 255, 0.05);
+        }
+
+        /* ------------------------------------ */
+        /* FLOATING AI ASSISTANT OVERLAY COMP   */
+        /* ------------------------------------ */
+        .ai-floating-beacon-anchor {
+            position: fixed;
+            bottom: 2rem; right: 2rem;
+            z-index: 90;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        @media (max-width: 540px) { .ai-floating-beacon-anchor { bottom: 1rem; right: 1rem; } }
+
+        .ai-assistance-popover-bubble {
+            background: var(--bg-surface);
+            border: 1px solid var(--neon-cyan);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            padding: 0.75rem 1rem;
+            border-radius: 16px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            max-width: 220px;
+            box-shadow: 0 5px 15px var(--neon-cyan-glow);
+            animation: ambientPulse 3s infinite alternate;
+            position: relative;
+        }
+
+        .ai-assistance-popover-bubble::after {
+            content: '';
+            position: absolute;
+            right: -6px; top: 50%; transform: translateY(-50%) rotate(45deg);
+            width: 10px; height: 10px;
+            background: var(--bg-surface);
+            border-right: 1px solid var(--neon-cyan);
+            border-top: 1px solid var(--neon-cyan);
+        }
+
+        @media (max-width: 640px) { .ai-assistance-popover-bubble { display: none; } }
+
+        .ai-beacon-trigger-sphere {
+            width: 56px; height: 56px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--neon-cyan), var(--neon-blue));
+            border: none; color: white;
+            font-size: 1.35rem;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 0 15px var(--neon-cyan-glow);
+            position: relative;
+        }
+
+        .ai-beacon-trigger-sphere::before {
+            content: '';
+            position: absolute;
+            top: -4px; left: -4px; right: -4px; bottom: -4px;
+            border-radius: 50%;
+            border: 1px solid var(--neon-cyan);
+            animation: beaconGlow 2s infinite ease-out;
+        }
+
+        /* ------------------------------------ */
+        /* SYSTEM NOTIFICATION CONFIRMATION POPUP*/
+        /* ------------------------------------ */
+        .toast-popup-wireframe {
+            position: fixed;
+            top: 2rem; left: 50%; transform: translateX(-50%) translateY(-40px);
+            opacity: 0; pointer-events: none;
+            z-index: 1000;
+            background: rgba(6, 9, 22, 0.95);
+            border: 1px solid var(--neon-green);
+            box-shadow: 0 0 20px rgba(57, 255, 20, 0.2);
+            padding: 1rem 2rem;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            transition: all 0.35rem cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .toast-popup-wireframe.display-active {
+            opacity: 1; transform: translateX(-50%) translateY(0);
+            pointer-events: auto;
+        }
+
+        .toast-popup-wireframe i { color: var(--neon-green); font-size: 1.25rem; }
+        .toast-popup-wireframe span { font-family: 'Orbitron', sans-serif; font-size: 0.9rem; font-weight: 700; letter-spacing: 0.5px; }
+
+        /* ------------------------------------ */
+        /* ANIMATION KEYFRAMES DICTIONARY Engine*/
+        /* ------------------------------------ */
+        @keyframes bodyFadeIn {
+            from { opacity: 0; } to { opacity: 1; }
+        }
+        @keyframes slideUpSection {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes ambientPulse {
+            0% { opacity: 0.4; transform: scale(1); }
+            100% { opacity: 0.8; transform: scale(1.05); }
+        }
+        @keyframes beaconGlow {
+            0% { transform: scale(1); opacity: 0.8; }
+            100% { transform: scale(1.25); opacity: 0; }
+        }
+        @keyframes pulseEcg {
+            0%, 100% { transform: scale(1); filter: drop-shadow(0 0 2px var(--neon-cyan-glow)); }
+            30% { transform: scale(1.15); filter: drop-shadow(0 0 8px var(--neon-cyan)); }
+            60% { transform: scale(0.95); }
+        }
+
+        /* BUTTON CLICK RIPPLE STYLES */
+        .ripple-span-element {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.25);
+            border-radius: 50%;
+            transform: scale(0);
+            animation: clickRippleAction 0.4s linear;
+            pointer-events: none;
+        }
+        @keyframes clickRippleAction {
+            to { transform: scale(2.5); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- MEDICAL HUD GRAPHICS ENVIRONMENT BACKGROUND Overlay -->
+    <div class="hud-overlay">
+        <div class="hud-grid-mesh"></div>
+        <div class="ambient-glow-red"></div>
+        <div class="ambient-glow-blue"></div>
+        <svg class="ecg-line" viewBox="0 0 300 60" preserveAspectRatio="none">
+            <path d="M0,30 L60,30 L70,10 L80,50 L90,25 L100,30 L180,30 L190,5 L200,55 L210,20 L220,30 L300,30" stroke="var(--neon-blue)" stroke-width="1.5" fill="none" opacity="0.4"></path>
+        </svg>
+    </div>
+
+    <!-- STICKY TOP APPLICATION NAVIGATION BAR -->
+    <header class="navbar">
+        <div class="nav-cluster">
+          <a href="dashboard.html" class="nav-action-btn" aria-label="Navigate Back"><i class="fa-solid fa-chevron-left"></i></a>
+            <div class="app-branding-wrapper">
+                <i class="fa-solid fa-heart-pulse app-logo-icon"></i>
+                <span class="app-title-text">FIRST AID GUIDANCE SYSTEM</span>
+            </div>
+        </div>
+        <h1 class="nav-system-heading">CONTROL HUB</h1>
+        <div class="nav-cluster">
+            <button class="nav-action-btn alert-dot" aria-label="System Alerts Monitoring"><i class="fa-solid fa-bell"></i></button>
+            <button class="nav-action-btn" id="theme-frame-switcher" aria-label="Toggle Layout Color Palette"><i class="fa-solid fa-circle-half-stroke"></i></button>
+        </div>
+    </header>
+
+    <!-- MAIN CONTROL ARCHITECTURE GRID CONTAINER -->
+    <main class="profile-container">
+        
+        <header class="page-header-block">
+            <h2>User Profile</h2>
+        </header>
+
+        <div class="dashboard-grid">
+            
+            <!-- LEFT PROFILE MATRIX COLUMN -->
+            <aside class="profile-summary-stack">
+                
+                <!-- PROFILE INTERACTIVE VIEW PANEL -->
+                <section class="glass-shield-card">
+                    <div class="avatar-master-hub">
+                        <div class="avatar-outer-glow-ring">
+                            <div class="avatar-image-mask">
+                                <!-- Default fallback vector iconography if empty -->
+                                <i class="fa-solid fa-user-astronaut"></i>
+                            </div>
+                            <div class="online-pulse-beacon"></div>
+                        </div>
+                        <div class="user-identity-meta">
+                            <h4 id="summary-card-fullname">Alex Mercer</h4>
+                            <p id="summary-card-email">a.mercer@synapse.net</p>
+                            <p id="summary-card-phone">+1 (555) 019-2831</p>
+                            <div class="status-badge-capsule" id="medical-triage-status">
+                                <i class="fa-solid fa-shield-halved"></i> Vitals Synced
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <button class="operation-execution-btn" id="edit-mode-toggle" style="width: 100%; margin-top: 0.5rem;">
+                        <i class="fa-solid fa-user-pen"></i> Modify Parameters
+                    </button>
+                </section>
+
+                <!-- EMERGENCY METRICS SUMMARY COUNTER PLATFORM -->
+                <section class="glass-shield-card">
+                    <div class="card-header-row" style="margin-bottom: 1rem;">
+                        <div class="card-title-group">
+                            <i class="fa-solid fa-chart-pie" style="color:var(--neon-blue);"></i>
+                            <h3>Data Ledger</h3>
+                        </div>
+                    </div>
+                    <div class="summary-indicators-grid">
+                        <div class="summary-metric-node">
+                            <div class="metric-counter" id="summary-conditions-count">0</div>
+                            <div class="metric-label">Risks</div>
+                        </div>
+                        <div class="summary-metric-node">
+                            <div class="metric-counter" id="summary-contacts-count">5</div>
+                            <div class="metric-label">Nodes</div>
+                        </div>
+                        <div class="summary-metric-node">
+                            <div class="metric-counter" id="summary-blood-type">O-</div>
+                            <div class="metric-label">Blood</div>
+                        </div>
+                    </div>
+                    <div class="timestamp-log-footer">
+                        <i class="fa-solid fa-clock-rotate-left"></i> Sync: <span id="sync-timestamp-field">Just Now</span>
+                    </div>
+                </section>
+
+            </aside>
+
+            <!-- RIGHT SYSTEM DATA DECKS GRID COLUMN -->
+            <div class="settings-workspace-stack">
+                
+                <!-- SECTION PLATFORM 1: PERSONAL CLASSIFICATIONS INPUT -->
+                <section class="glass-shield-card" style="animation-delay: 0.05s;">
+                    <div class="card-header-row">
+                        <div class="card-title-group">
+                            <i class="fa-solid fa-id-card"></i>
+                            <h3>Personal Classifications</h3>
+                        </div>
+                    </div>
+                    <div class="form-input-matrix">
+                        <div class="input-form-node">
+                            <label for="field-full-name">Full Identity Tag</label>
+                            <div class="interactive-field-wrapper">
+                                <i class="fa-solid fa-user"></i>
+                                <input type="text" id="field-full-name" class="dashboard-input-control edit-lock" value="Alex Mercer" disabled>
+                            </div>
+                        </div>
+                        <div class="input-form-node">
+                            <label for="field-email-address">Communication Routing Email</label>
+                            <div class="interactive-field-wrapper">
+                                <i class="fa-solid fa-envelope"></i>
+                                <input type="email" id="field-email-address" class="dashboard-input-control edit-lock" value="a.mercer@synapse.net" disabled>
+                            </div>
+                        </div>
+                        <div class="input-form-node">
+                            <label for="field-mobile-number">Secure Telephony Channel</label>
+                            <div class="interactive-field-wrapper">
+                                <i class="fa-solid fa-phone"></i>
+                                <input type="tel" id="field-mobile-number" class="dashboard-input-control edit-lock" value="+1 (555) 019-2831" disabled>
+                            </div>
+                        </div>
+                        <div class="input-form-node">
+                            <label for="field-blood-group">Blood Matrix Group</label>
+                            <div class="interactive-field-wrapper">
+                                <i class="fa-solid fa-droplet"></i>
+                                <input type="text" id="field-blood-group" class="dashboard-input-control edit-lock" value="O-" disabled>
+                            </div>
+                        </div>
+                        <div class="input-form-node">
+                            <label for="field-age-metric">Chronological Cycles (Age)</label>
+                            <div class="interactive-field-wrapper">
+                                <i class="fa-solid fa-calendar-day"></i>
+                                <input type="number" id="field-age-metric" class="dashboard-input-control edit-lock" value="28" disabled>
+                            </div>
+                        </div>
+                        <div class="input-form-node">
+                            <label for="field-gender-identity">Gender Orientation Spec</label>
+                            <div class="interactive-field-wrapper">
+                                <i class="fa-solid fa-venus-mars"></i>
+                                <input type="text" id="field-gender-identity" class="dashboard-input-control edit-lock" value="Non-Binary" disabled>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECTION PLATFORM 2: SAVED CRITICAL EMERGENCY CONTACT NODES -->
+                <section class="glass-shield-card" style="animation-delay: 0.1s;">
+                    <div class="card-header-row">
+                        <div class="card-title-group">
+                            <i class="fa-solid fa-address-book"></i>
+                            <h3>Priority Emergency Routing Nodes</h3>
+                        </div>
+                        <button class="action-icon-link" id="add-contact-node-trigger" style="font-size:1.1rem;" aria-label="Append Contact Node"><i class="fa-solid fa-plus-circle"></i></button>
+                    </div>
+                    <div class="contacts-flex-grid" id="contacts-container-array">
+                        
+                        <!-- CONTACT FRAMEWORK CARD 1 -->
+                        <div class="contact-identity-card">
+                            <div class="contact-header-strip">
+                                <div class="contact-avatar-badge"><i class="fa-solid fa-people-roof"></i></div>
+                                <div class="contact-core-meta">
+                                    <h4>Elena Mercer</h4>
+                                    <p>Primary Kin / Spouse</p>
+                                </div>
+                            </div>
+                            <div class="contact-telephony-link"><i class="fa-solid fa-phone-volume"></i> +1 (555) 019-2442</div>
+                            <div class="contact-operations-footer">
+                                <div>
+                                    <button class="action-icon-link" aria-label="Modify Node Data"><i class="fa-solid fa-pen"></i></button>
+                                    <button class="action-icon-link delete-trigger" aria-label="Purge Node Reference"><i class="fa-solid fa-trash-can"></i></button>
+                                </div>
+                                <button class="quick-dial-btn"><i class="fa-solid fa-bolt"></i> DIAL</button>
+                            </div>
+                        </div>
+
+                        <!-- CONTACT FRAMEWORK CARD 2 -->
+                        <div class="contact-identity-card">
+                            <div class="contact-header-strip">
+                                <div class="contact-avatar-badge"><i class="fa-solid fa-user-doctor"></i></div>
+                                <div class="contact-core-meta">
+                                    <h4>Dr. Aris Thorne</h4>
+                                    <p>Trauma / Cardiologist</p>
+                                </div>
+                            </div>
+                            <div class="contact-telephony-link"><i class="fa-solid fa-phone-volume"></i> +1 (555) 014-9981</div>
+                            <div class="contact-operations-footer">
+                                <div>
+                                    <button class="action-icon-link" aria-label="Modify Node Data"><i class="fa-solid fa-pen"></i></button>
+                                    <button class="action-icon-link delete-trigger" aria-label="Purge Node Reference"><i class="fa-solid fa-trash-can"></i></button>
+                                </div>
+                                <button class="quick-dial-btn"><i class="fa-solid fa-bolt"></i> DIAL</button>
+                            </div>
+                        </div>
+
+                        <!-- CONTACT FRAMEWORK CARD 3 (EMS AUTO) -->
+                        <div class="contact-identity-card priority-ems">
+                            <div class="contact-header-strip">
+                                <div class="contact-avatar-badge"><i class="fa-solid fa-truck-medical"></i></div>
+                                <div class="contact-core-meta">
+                                    <h4>Ambulance Despatch</h4>
+                                    <p>Municipal Core Network</p>
+                                </div>
+                            </div>
+                            <div class="contact-telephony-link"><i class="fa-solid fa-phone-volume"></i> Emergency 911</div>
+                            <div class="contact-operations-footer">
+                                <div>
+                                    <button class="action-icon-link" style="visibility:hidden;"><i class="fa-solid fa-pen"></i></button>
+                                </div>
+                                <button class="quick-dial-btn"><i class="fa-solid fa-bolt"></i> ROUTE</button>
+                            </div>
+                        </div>
+
+                    </div>
+                </section>
+
+                <!-- SECTION PLATFORM 3: BIOLOGICAL RISK FACTORS MATRIX -->
+                <section class="glass-shield-card" style="animation-delay: 0.15s;">
+                    <div class="card-header-row">
+                        <div class="card-title-group">
+                            <i class="fa-solid fa-biohazard"></i>
+                            <h3>Biological Risk Factor Registers</h3>
+                        </div>
+                    </div>
+                    <div class="medical-conditions-matrix">
+                        
+                        <div class="condition-toggle-card" data-condition-id="diabetes">
+                            <div class="condition-info-block">
+                                <h4>Diabetes</h4>
+                                <span class="risk-rating-indicator">Med Risk</span>
+                            </div>
+                            <div class="condition-checkbox-wrapper"><i class="fa-solid fa-check"></i></div>
+                        </div>
+
+                        <div class="condition-toggle-card" data-condition-id="asthma">
+                            <div class="condition-info-block">
+                                <h4>Asthma</h4>
+                                <span class="risk-rating-indicator">High Respiratory</span>
+                            </div>
+                            <div class="condition-checkbox-wrapper"><i class="fa-solid fa-check"></i></div>
+                        </div>
+
+                        <div class="condition-toggle-card" data-condition-id="heart">
+                            <div class="condition-info-block">
+                                <h4>Heart Disease</h4>
+                                <span class="risk-rating-indicator">Critical Threat</span>
+                            </div>
+                            <div class="condition-checkbox-wrapper"><i class="fa-solid fa-check"></i></div>
+                        </div>
+
+                        <div class="condition-toggle-card" data-condition-id="allergies">
+                            <div class="condition-info-block">
+                                <h4>Allergies</h4>
+                                <span class="risk-rating-indicator">Anaphylaxis Risk</span>
+                            </div>
+                            <div class="condition-checkbox-wrapper"><i class="fa-solid fa-check"></i></div>
+                        </div>
+
+                        <div class="condition-toggle-card" data-condition-id="bp">
+                            <div class="condition-info-block">
+                                <h4>Blood Pressure</h4>
+                                <span class="risk-rating-indicator">Circulatory Spec</span>
+                            </div>
+                            <div class="condition-checkbox-wrapper"><i class="fa-solid fa-check"></i></div>
+                        </div>
+
+                        <div class="condition-toggle-card" data-condition-id="epilepsy">
+                            <div class="condition-info-block">
+                                <h4>Epilepsy</h4>
+                                <span class="risk-rating-indicator">Neurological</span>
+                            </div>
+                            <div class="condition-checkbox-wrapper"><i class="fa-solid fa-check"></i></div>
+                        </div>
+
+                    </div>
+                    <div class="input-form-node">
+                        <label for="medical-notes-input">Clinical Overview / Medication Notes</label>
+                        <textarea id="medical-notes-input" class="medical-notes-area" placeholder="Provide annotations regarding prescriptive medications or custom clinical vectors..."></textarea>
+                    </div>
+                </section>
+
+                <!-- SECTION PLATFORM 4: CULTURE SELECTION PREFERENCE MATRIX -->
+                <section class="glass-shield-card" style="animation-delay: 0.2s;">
+                    <div class="card-header-row">
+                        <div class="card-title-group">
+                            <i class="fa-solid fa-language"></i>
+                            <h3>Linguistic Translation Culture</h3>
+                        </div>
+                    </div>
+                    <div class="language-picker-track" id="localization-picker">
+                        <button class="language-option-chip active-culture" data-lang="en">English</button>
+                        <button class="language-option-chip" data-lang="hi">Hindi</button>
+                        <button class="language-option-chip" data-lang="te">Telugu</button>
+                        <button class="language-option-chip" data-lang="ta">Tamil</button>
+                        <button class="language-option-chip" data-lang="es">Spanish</button>
+                    </div>
+                </section>
+
+                <!-- SECTION PLATFORM 5: SIGNALING & PREFERENCES TOGGLES -->
+                <section class="glass-shield-card" style="animation-delay: 0.25s;">
+                    <div class="card-header-row">
+                        <div class="card-title-group">
+                            <i class="fa-solid fa-sliders"></i>
+                            <h3>Telemetry & Notification Preferences</h3>
+                        </div>
+                    </div>
+                    <div class="preference-rows-stack">
+                        
+                        <div class="preference-control-row">
+                            <div class="preference-text-group">
+                                <h4>Priority Emergency Alerts</h4>
+                                <p>Enable bypass audio paths during local civil crisis operations</p>
+                            </div>
+                            <label class="neon-toggle-switch">
+                                <input type="checkbox" checked>
+                                <span class="toggle-slider-rail"></span>
+                            </label>
+                        </div>
+
+                        <div class="preference-control-row">
+                            <div class="preference-text-group">
+                                <h4>Automated SOS Transmissions</h4>
+                                <p>Forward coordinate arrays to localized responders upon crash tracking</p>
+                            </div>
+                            <label class="neon-toggle-switch">
+                                <input type="checkbox">
+                                <span class="toggle-slider-rail"></span>
+                            </label>
+                        </div>
+
+                        <div class="preference-control-row">
+                            <div class="preference-text-group">
+                                <h4>Medication Schedule Syncing</h4>
+                                <p>Remind processing vectors regarding medical updates</p>
+                            </div>
+                            <label class="neon-toggle-switch">
+                                <input type="checkbox" checked>
+                                <span class="toggle-slider-rail"></span>
+                            </label>
+                        </div>
+
+                        <div class="preference-control-row">
+                            <div class="preference-text-group">
+                                <h4>AI Proactive Triage Prompts</h4>
+                                <p>Allow background diagnostics optimization checking advice loops</p>
+                            </div>
+                            <label class="neon-toggle-switch">
+                                <input type="checkbox" checked>
+                                <span class="toggle-slider-rail"></span>
+                            </label>
+                        </div>
+
+                        <div class="preference-control-row">
+                            <div class="preference-text-group">
+                                <h4>Trauma Center Radius Alerts</h4>
+                                <p>Signals if an overlay vector path maps close to active facilities</p>
+                            </div>
+                            <label class="neon-toggle-switch">
+                                <input type="checkbox">
+                                <span class="toggle-slider-rail"></span>
+                            </label>
+                        </div>
+
+                    </div>
+                </section>
+
+                <!-- GLOBAL CORE DATA ACTION CONFIGURATION CONTROL DECK -->
+                <div class="global-operations-cluster">
+                    <button class="operation-execution-btn save-master" id="action-save-ledger">
+                        <i class="fa-solid fa-cloud-arrow-up"></i> Commit Parameters
+                    </button>
+                    <button class="operation-execution-btn backup-trigger" id="action-backup-ledger">
+                        <i class="fa-solid fa-shield-cat"></i> Emergency Vault Backup
+                    </button>
+                    <button class="operation-execution-btn" id="action-reset-ledger">
+                        <i class="fa-solid fa-arrow-rotate-left"></i> Flush Edits
+                    </button>
+                    <a href="SplashScreen.html" class="operation-execution-btn" style="color:var(--emergency-red); border-color: rgba(255,42,42,0.2);" id="action-disconnect-session">
+                        <i class="fa-solid fa-power-off"></i> Disconnect
+                    </a>
+                </div>
+
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- FLOATING SYNAPSE AI ASSISTANT MODULE BEACON -->
+    <div class="ai-floating-beacon-anchor">
+        <div class="ai-assistance-popover-bubble">
+            Need assistance syncing your medical registry matrices? Click to activate diagnostics.
+        </div>
+        <button class="ai-beacon-trigger-sphere" aria-label="Query AI Healthcare Assistant Core">
+            <i class="fa-solid fa-robot"></i>
+        </button>
+    </div>
+
+    <!-- SYSTEM SYSTEM STATUS TOAST POPUP NOTIFIER -->
+    <div class="toast-popup-wireframe" id="system-toast-alert">
+        <i class="fa-solid fa-square-check"></i>
+        <span id="toast-message-payload">LEDGER PROFILE SYNTAX LOCKED</span>
+    </div>
+
+    <!-- ------------------------------------ */
+    /* VANILLA INTERACTIVE JAVASCRIPT CORE  */
+    /* ------------------------------------ -->
+    <script>
+        // DOM Component Pointers Wireframe
+        const themeFrameSwitcher = document.getElementById("theme-frame-switcher");
+        const editModeToggleBtn = document.getElementById("edit-mode-toggle");
+        const saveLedgerBtn = document.getElementById("action-save-ledger");
+        const resetLedgerBtn = document.getElementById("action-reset-ledger");
+        const backupLedgerBtn = document.getElementById("action-backup-ledger");
+        const disconnectSessionBtn = document.getElementById("action-disconnect-session");
+        
+        const systemToastAlert = document.getElementById("system-toast-alert");
+        const toastMessagePayload = document.getElementById("toast-message-payload");
+        const localizationPickerTrack = document.getElementById("localization-picker");
+        const contactsContainerArray = document.getElementById("contacts-container-array");
+        
+        const editableFormLockFields = document.querySelectorAll(".edit-lock");
+        const medicalConditionCardsArray = document.querySelectorAll(".condition-toggle-card");
+        
+        // Identity Mapping Targets
+        const fieldFullName = document.getElementById("field-full-name");
+        const fieldEmailAddress = document.getElementById("field-email-address");
+        const fieldMobileNumber = document.getElementById("field-mobile-number");
+        const fieldBloodGroup = document.getElementById("field-blood-group");
+        
+        const summaryCardFullname = document.getElementById("summary-card-fullname");
+        const summaryCardEmail = document.getElementById("summary-card-email");
+        const summaryCardPhone = document.getElementById("summary-card-phone");
+        const summaryConditionsCount = document.getElementById("summary-conditions-count");
+        const summaryContactsCount = document.getElementById("summary-contacts-count");
+        const summaryBloodTypeLabel = document.getElementById("summary-blood-type");
+        const syncTimestampField = document.getElementById("sync-timestamp-field");
+        const triageStatusBadge = document.getElementById("medical-triage-status");
+
+        let applicationEditModeActiveFlag = false;
+
+        // Configuration Arrays
+        const LOCALIZATION_DICTIONARY = {
+            en: { heading: "User Profile", classifications: "Personal Classifications", contacts: "Priority Emergency Routing Nodes" },
+            hi: { heading: "उपयोगकर्ता प्रोफ़ाइल", classifications: "व्यक्तिगत वर्गीकरण", contacts: "आपातकालीन संपर्क नोड्स" },
+            te: { heading: "వినియోగదారు ప్రొఫైల్", classifications: "వ్యక్తిగత సమాచారం", contacts: "అత్యవసర సంప్రదింపు నోడ్స్" },
+            ta: { heading: "பயனர் சுயவிவரம்", classifications: "தனிப்பட்ட விவரங்கள்", contacts: "அவசரகால தொடர்பு முனையங்கள்" },
+            es: { heading: "Perfil de Usuario", classifications: "Clasificaciones Personales", contacts: "Nodos de Enrutamiento de Emergencia" }
+        };
+
+        /* CORE ENGINE EVENT REGISTRATION ROOT Bootstrap */
+        document.addEventListener("DOMContentLoaded", () => {
+            initializeInteractiveEventHandlers();
+            calculateRealtimeDashboardMetrics();
+            setupInteractiveClickRippleEngine();
+        });
+
+        /* ATTACH COMPONENT WORKFLOW ROUTERS */
+        function initializeInteractiveEventHandlers() {
+            // Theme Framework Selector Logic
+            themeFrameSwitcher.addEventListener("click", () => {
+                const globalThemeReference = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+                document.documentElement.setAttribute("data-theme", globalThemeReference);
+                triggerSystemToastDisplay("INTERFACE CONFIGURATION MATRIX OPTIMIZED");
+            });
+
+            // Fields Edit Status Interlocking Toggles
+            editModeToggleBtn.addEventListener("click", () => {
+                applicationEditModeActiveFlag = !applicationEditModeActiveFlag;
+                editableFormLockFields.forEach(inputNodeField => inputNodeField.disabled = !applicationEditModeActiveFlag);
+                
+                if (applicationEditModeActiveFlag) {
+                    editModeToggleBtn.innerHTML = `<i class="fa-solid fa-lock-open"></i> Interlock Open`;
+                    editModeToggleBtn.style.borderColor = "var(--neon-cyan)";
+                    triggerSystemToastDisplay("FIELD ACCESS INTERLOCKS SHIFTED OPEN");
+                    editableFormLockFields[0].focus();
+                } else {
+                    revertEditableFieldsToSummaryCache();
+                }
+            });
+
+            // Biological Risk Matrix Selection Toggles
+            medicalConditionCardsArray.forEach(cardDomElement => {
+                cardDomElement.addEventListener("click", () => {
+                    cardDomElement.classList.toggle("selected");
+                    calculateRealtimeDashboardMetrics();
+                });
+            });
+
+            // Culture Localization Switching Arrays Selection
+            localizationPickerTrack.addEventListener("click", (e) => {
+                const targetLanguageChipNode = e.target.closest(".language-option-chip");
+                if (!targetLanguageChipNode) return;
+
+                document.querySelectorAll(".language-option-chip").forEach(chip => chip.classList.remove("active-culture"));
+                targetLanguageChipNode.classList.add("active-culture");
+                
+                const selectedCultureLanguageCode = targetLanguageChipNode.getAttribute("data-lang");
+                executeLocalizationLabelTranslationTransforms(selectedCultureLanguageCode);
+            });
+
+            // Committing and Saving Profile Configurations Matrices
+            saveLedgerBtn.addEventListener("click", () => {
+                // Seal existing open field inputs
+                applicationEditModeActiveFlag = false;
+                editableFormLockFields.forEach(inputNodeField => inputNodeField.disabled = true);
+                editModeToggleBtn.innerHTML = `<i class="fa-solid fa-user-pen"></i> Modify Parameters`;
+                editModeToggleBtn.style.borderColor = "";
+
+                // Commit active text attributes from form inputs across summary view cards
+                summaryCardFullname.innerText = fieldFullName.value.trim() || "Anonymous Node";
+                summaryCardEmail.innerText = fieldEmailAddress.value.trim() || "unresolved@synapse.net";
+                summaryCardPhone.innerText = fieldMobileNumber.value.trim() || "No Telephony Routing Link";
+                summaryBloodTypeLabel.innerText = fieldBloodGroup.value.trim().toUpperCase() || "N/A";
+
+                // Generate execution timestamp
+                syncTimestampField.innerText = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                
+                calculateRealtimeDashboardMetrics();
+                triggerSystemToastDisplay("LEDGER SECURELY DEPLOYED AND ENCRYPTED");
+            });
+
+            // Reset Changes Processing Routine
+            resetLedgerBtn.addEventListener("click", () => {
+                if(confirm("Confirm data clearing matrix operation? All unsaved modifications will be completely flushed.")) {
+                    fieldFullName.value = "Alex Mercer";
+                    fieldEmailAddress.value = "a.mercer@synapse.net";
+                    fieldMobileNumber.value = "+1 (555) 019-2831";
+                    fieldBloodGroup.value = "O-";
+                    document.getElementById("field-age-metric").value = "28";
+                    document.getElementById("field-gender-identity").value = "Non-Binary";
+                    document.getElementById("medical-notes-input").value = "";
+                    
+                    medicalConditionCardsArray.forEach(card => card.classList.remove("selected"));
+                    
+                    revertEditableFieldsToSummaryCache();
+                    calculateRealtimeDashboardMetrics();
+                    triggerSystemToastDisplay("WORKING PARAMETERS FLUSHED AND SECURED");
+                }
+            });
+
+            // Purging Emergency Routing Contacts Arrays Loop Routing Actions
+            contactsContainerArray.addEventListener("click", (e) => {
+                const deleteActionTriggerBtn = e.target.closest(".delete-trigger");
+                if (deleteActionTriggerBtn) {
+                    const structuralContactCardContainer = deleteActionTriggerBtn.closest(".contact-identity-card");
+                    if (structuralContactCardContainer) {
+                        if (confirm("Purge selected emergency routing node parameters permanent matrix?")) {
+                            structuralContactCardContainer.remove();
+                            calculateRealtimeDashboardMetrics();
+                            triggerSystemToastDisplay("ROUTING NODE PERMANENTLY DELETED");
+                        }
+                    }
+                    return;
+                }
+
+                const dialExecutionActionTriggerBtn = e.target.closest(".quick-dial-btn");
+                if (dialExecutionActionTriggerBtn) {
+                    const routingLabelIdentityName = dialExecutionActionTriggerBtn.closest(".contact-identity-card").querySelector("h4").innerText;
+                    alert(`CONNECTING LINK INTERFACE VECTOR:\n\nInitializing immediate secure audio pathway channel tracking directly to: ${routingLabelIdentityName}`);
+                }
+            });
+
+            // Append Contact Array Trigger Handler Link Setup Mapping
+            document.getElementById("add-contact-node-trigger").addEventListener("click", () => {
+                const assignedContactName = prompt("Enter Identity Tag Name for target contact element node:");
+                if (!assignedContactName) return;
+                const assignedRelationship = prompt("Enter Relationship connection parameters description:");
+                const assignedPhone = prompt("Enter Telephony Connection Routing Stream Number:");
+
+                const newlyGeneratedCardNodeElement = document.createElement("div");
+                newlyGeneratedCardNodeElement.className = "contact-identity-card";
+                newlyGeneratedCardNodeElement.innerHTML = `
+                    <div class="contact-header-strip">
+                        <div class="contact-avatar-badge"><i class="fa-solid fa-user-shield"></i></div>
+                        <div class="contact-core-meta">
+                            <h4>${assignedContactName}</h4>
+                            <p>${assignedRelationship || "Generic Liaison Node"}</p>
+                        </div>
+                    </div>
+                    <div class="contact-telephony-link"><i class="fa-solid fa-phone-volume"></i> ${assignedPhone || "No Routing Number Defined"}</div>
+                    <div class="contact-operations-footer">
+                        <div>
+                            <button class="action-icon-link"><i class="fa-solid fa-pen"></i></button>
+                            <button class="action-icon-link delete-trigger"><i class="fa-solid fa-trash-can"></i></button>
+                        </div>
+                        <button class="quick-dial-btn"><i class="fa-solid fa-bolt"></i> DIAL</button>
+                    </div>
+                `;
+                contactsContainerArray.appendChild(newlyGeneratedCardNodeElement);
+                calculateRealtimeDashboardMetrics();
+                triggerSystemToastDisplay("EMERGENCY LINK NODE SUCCESSFULLY ALLOCATED");
+            });
+
+            // Backup Trigger Routing Setup Mapping
+            backupLedgerBtn.addEventListener("click", () => {
+                triggerSystemToastDisplay("ENCRYPTED STANDBY VAULT ARCHIVE REPLICATED");
+            });
+
+            // Disconnect Active System Framework Session Integration Link Setup Mapping
+            disconnectSessionBtn.addEventListener("click", () => {
+                if(confirm("Terminate configuration session context state mapping matrices securely?")) {
+                    document.body.innerHTML = `
+                        <div style="height:100vh; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; font-family:'Orbitron', sans-serif; background:#020208; color:var(--emergency-red);">
+                            <i class="fa-solid fa-power-off" style="font-size:4rem; margin-bottom:1.5rem; text-shadow:0 0 20px var(--emergency-red-glow);"></i>
+                            <h2>SESSION ENVIRONMENT SUSPENDED</h2>
+                            <p style="font-family:'Inter', sans-serif; color:#8da2bb; margin-top:0.5rem;">Biometric profile and tracking telemetry vectors detached from host mainframe array console layout safely.</p>
+                        </div>
+                    `;
+                }
+            });
+
+            // Floating AI Assistance Activation Response Link Trigger Mapping
+            document.querySelector(".ai-beacon-trigger-sphere").addEventListener("click", () => {
+                alert("AI CO-PROCESSOR DIAGNOSTIC CHANNEL INITIALIZATION:\n\nScanning active profile data integrity structures... No anomalies located inside profile configuration tables.");
+            });
+        }
+
+        /* AUXILIARY CORE: HELPER ACTIONS METRICS EVALUATORS LOGIC REPOSITORIES */
+        function revertEditableFieldsToSummaryCache() {
+            applicationEditModeActiveFlag = false;
+            editableFormLockFields.forEach(inputNodeField => inputNodeField.disabled = true);
+            editModeToggleBtn.innerHTML = `<i class="fa-solid fa-user-pen"></i> Modify Parameters`;
+            editModeToggleBtn.style.borderColor = "";
+        }
+
+        function calculateRealtimeDashboardMetrics() {
+            // Evaluates selected risk metrics array structures sizes
+            const activeSelectedConditionsSizeCount = document.querySelectorAll(".condition-toggle-card.selected").length;
+            summaryConditionsCount.innerText = activeSelectedConditionsSizeCount;
+
+            // Shift triage structural hazard configurations mapping elements states patterns based on total sizes count parameters
+            if (activeSelectedConditionsSizeCount >= 3) {
+                triageStatusBadge.className = "status-badge-capsule alert-state";
+                triageStatusBadge.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> High Risk State`;
+            } else {
+                triageStatusBadge.className = "status-badge-capsule";
+                triageStatusBadge.innerHTML = `<i class="fa-solid fa-shield-halved"></i> Vitals Synced`;
+            }
+
+            // Count existing nested emergency contacts element cards counts
+            const currentEmergencyContactsNodeCountSize = contactsContainerArray.querySelectorAll(".contact-identity-card").length;
+            summaryContactsCount.innerText = currentEmergencyContactsNodeCountSize;
+        }
+
+        function executeLocalizationLabelTranslationTransforms(targetCultureLanguageCode) {
+            const dictionaryTranslationDatasetObject = LOCALIZATION_DICTIONARY[targetCultureLanguageCode];
+            if (!dictionaryTranslationDatasetObject) return;
+
+            document.querySelector(".page-header-block h2").innerText = dictionaryTranslationDatasetObject.heading;
+            document.querySelector(".settings-workspace-stack section:nth-child(1) .card-title-group h3").innerText = dictionaryTranslationDatasetObject.classifications;
+            document.querySelector(".settings-workspace-stack section:nth-child(2) .card-title-group h3").innerText = dictionaryTranslationDatasetObject.contacts;
+            
+            triggerSystemToastDisplay(`CULTURE INTERFACE TRANSLATED: ${targetCultureLanguageCode.toUpperCase()}`);
+        }
+
+        function triggerSystemToastDisplay(alertNotificationMessageStringPayload) {
+            toastMessagePayload.innerText = alertNotificationMessageStringPayload;
+            systemToastAlert.classList.add("display-active");
+            
+            setTimeout(() => {
+                systemToastAlert.classList.remove("display-active");
+            }, 3000);
+        }
+
+        /* ACCENT ENGINE ARCHITECTURE: GENERATES RIPPLE RADIUS SPANS ACROSS EVENT XY AXIS */
+        function setupInteractiveClickRippleEngine() {
+            document.addEventListener("click", function (e) {
+                const targetInteractiveActionElement = e.target.closest(".operation-execution-btn, .language-option-chip, .quick-dial-btn, .nav-action-btn");
+                if (!targetInteractiveActionElement) return;
+
+                const rippleSpanInstanceWrapper = document.createElement("span");
+                rippleSpanInstanceWrapper.classList.add("ripple-span-element");
+                
+                const elementLayoutBoundingClientRectBox = targetInteractiveActionElement.getBoundingClientRect();
+                const maximumDiameterSizingRadius = Math.max(elementLayoutBoundingClientRectBox.width, elementLayoutBoundingClientRectBox.height);
+                
+                rippleSpanInstanceWrapper.style.width = rippleSpanInstanceWrapper.style.height = `${maximumDiameterSizingRadius}px`;
+                rippleSpanInstanceWrapper.style.left = `${e.clientX - elementLayoutBoundingClientRectBox.left - maximumDiameterSizingRadius / 2}px`;
+                rippleSpanInstanceWrapper.style.top = `${e.clientY - elementLayoutBoundingClientRectBox.top - maximumDiameterSizingRadius / 2}px`;
+                
+                targetInteractiveActionElement.appendChild(rippleSpanInstanceWrapper);
+                setTimeout(() => rippleSpanInstanceWrapper.remove(), 400);
+            });
+        }
+    </script>
+</body>
+</html>

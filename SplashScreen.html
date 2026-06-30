@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RescuAI - First Aid Splash Screen</title>
+    <!-- Google Fonts: Orbitron for futuristic UI, Inter for clean readable text -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
+
+    <style>
+        /* ------------------------------------ */
+        /* RESET & CORE STYLES                  */
+        /* ------------------------------------ */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #000000;
+            font-family: 'Inter', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #ffffff;
+        }
+
+        /* ------------------------------------ */
+        /* SPLASH SCREEN CONTAINER              */
+        /* ------------------------------------ */
+        .splash-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at center, #0a1128 0%, #020617 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            padding: 3rem 2rem;
+            opacity: 0;
+            animation: fadeInScreen 1.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            transition: opacity 0.8s ease-in-out, transform 0.8s ease-in-out;
+            z-index: 10;
+        }
+
+        /* Page Exit Transition Style */
+        .splash-container.fade-out {
+            opacity: 0;
+            transform: scale(1.05);
+        }
+
+        /* ------------------------------------ */
+        /* AMBIENT BACKGROUND & EFFECTS         */
+        /* ------------------------------------ */
+        /* Canvas for floating particles */
+        #particleCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* Cinematic blurred ambulance lights */
+        .ambient-glows {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            overflow: hidden;
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        .glow-blue, .glow-red {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(120px);
+            opacity: 0.15;
+        }
+
+        .glow-blue {
+            width: 400px;
+            height: 400px;
+            background: #00f2fe;
+            top: -10%;
+            left: -10%;
+            animation: ambientMoveBlue 10s infinite alternate ease-in-out;
+        }
+
+        .glow-red {
+            width: 500px;
+            height: 500px;
+            background: #ff0055;
+            bottom: -10%;
+            right: -10%;
+            animation: ambientMoveRed 8s infinite alternate ease-in-out;
+        }
+
+        /* Red emergency pulse overlay overlaying the viewport edge */
+        .emergency-pulse-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            box-shadow: inset 0 0 100px rgba(255, 0, 85, 0.2);
+            z-index: 3;
+            pointer-events: none;
+            animation: perimeterPulse 3s infinite ease-in-out;
+        }
+
+        /* ------------------------------------ */
+        /* MAIN CONTENT (LOGO & TEXT)           */
+        /* ------------------------------------ */
+        .main-content {
+            margin: auto;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            z-index: 5;
+        }
+
+        /* Logo Wrap with Glassmorphism Radial Backing */
+        .logo-wrapper {
+            position: relative;
+            width: 160px;
+            height: 160px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 2rem;
+            cursor: pointer;
+        }
+
+        /* Soft glow behind the logo */
+        .logo-bg-glow {
+            position: absolute;
+            width: 140%;
+            height: 140%;
+            background: radial-gradient(circle, rgba(255, 0, 85, 0.25) 0%, rgba(0,0,0,0) 70%);
+            border-radius: 50%;
+            animation: logoGlow 3s infinite ease-in-out;
+            z-index: -1;
+        }
+
+        /* Core Logo Container */
+        .logo-container {
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-radius: 40px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4), 
+                        inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            transform: scale(0.9);
+            animation: logoScaleIn 1.2s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.4s ease;
+        }
+
+        /* Logo Interactive Hover Action */
+        .logo-wrapper:hover .logo-container {
+            transform: scale(1.05);
+            box-shadow: 0 25px 60px rgba(255, 0, 85, 0.25), 
+                        inset 0 1px 0 rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 0, 85, 0.4);
+        }
+
+        /* SVG Medical Cross Graphic */
+        .medical-cross-svg {
+            width: 70px;
+            height: 70px;
+            fill: #ff0055;
+            filter: drop-shadow(0 0 12px rgba(255, 0, 85, 0.6));
+            animation: crossPulse 2.5s infinite ease-in-out;
+        }
+
+        /* Typography */
+        .app-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2.5rem;
+            font-weight: 900;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            background: linear-gradient(180deg, #ffffff 0%, #cbd5e1 100%);
+            -webkit-background-clip : text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+            filter: drop-shadow(0 2px 8px rgba(0,0,0,0.5));
+        }
+
+        .app-tagline {
+            font-size: 0.95rem;
+            color: #94a3b8;
+            font-weight: 300;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            max-width: 280px;
+            line-height: 1.5;
+            margin-bottom: 3rem;
+        }
+
+        /* Heartbeat Pulse Line Container */
+        .pulse-line-container {
+            width: 240px;
+            height: 40px;
+            margin-bottom: 3rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0.7;
+        }
+
+        .pulse-svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        .pulse-path {
+            stroke: #ff0055;
+            stroke-width: 3;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            fill: none;
+            stroke-dasharray: 1000;
+            stroke-dashoffset: 1000;
+            animation: dashHeartbeat 3s linear infinite;
+            filter: drop-shadow(0 0 8px rgba(255, 0, 85, 0.8));
+        }
+
+        /* ------------------------------------ */
+        /* LOADING SPINNER                      */
+        /* ------------------------------------ */
+        .loader-wrapper {
+            position: relative;
+            width: 60px;
+            height: 60px;
+        }
+
+        .loading-spinner {
+            width: 100%;
+            height: 100%;
+            border: 3px solid rgba(255, 255, 255, 0.05);
+            border-top: 3px solid #ff0055;
+            border-right: 3px solid #ff0055;
+            border-radius: 50%;
+            animation: spin 1s cubic-bezier(0.55, 0.055, 0.675, 0.19) infinite;
+            filter: drop-shadow(0 0 6px rgba(255, 0, 85, 0.4));
+        }
+
+        /* ------------------------------------ */
+        /* FOOTER BRANDING                      */
+        /* ------------------------------------ */
+        .splash-footer {
+            z-index: 5;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .status-text {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.75rem;
+            color: #64748b;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            animation: textBlink 1.5s infinite ease-in-out;
+        }
+
+        /* ------------------------------------ */
+        /* ANIMATION KEYFRAMES                  */
+        /* ------------------------------------ */
+        @keyframes fadeInScreen {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes logoScaleIn {
+            from { transform: scale(0.5); opacity: 0; }
+            to { transform: scale(0.9); opacity: 1; }
+        }
+
+        @keyframes logoGlow {
+            0%, 100% { transform: scale(1); opacity: 0.2; }
+            50% { transform: scale(1.15); opacity: 0.35; }
+        }
+
+        @keyframes crossPulse {
+            0%, 100% { filter: drop-shadow(0 0 12px rgba(255, 0, 85, 0.6)); transform: scale(1); }
+            50% { filter: drop-shadow(0 0 22px rgba(255, 0, 85, 0.9)); transform: scale(1.03); }
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes textBlink {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 1; color: #94a3b8; }
+        }
+
+        @keyframes perimeterPulse {
+            0%, 100% { box-shadow: inset 0 0 80px rgba(255, 0, 85, 0.15); }
+            50% { box-shadow: inset 0 0 120px rgba(255, 0, 85, 0.25); }
+        }
+
+        @keyframes ambientMoveBlue {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(80px, 50px) scale(1.2); }
+        }
+
+        @keyframes ambientMoveRed {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(-60px, -70px) scale(1.1); }
+        }
+
+        @keyframes dashHeartbeat {
+            0% { stroke-dashoffset: 1000; }
+            70% { stroke-dashoffset: 0; }
+            100% { stroke-dashoffset: -1000; }
+        }
+
+        /* ------------------------------------ */
+        /* RESPONSIVE DESIGN ARTIFACTS          */
+        /* ------------------------------------ */
+        @media (min-width: 768px) {
+            .logo-wrapper { width: 180px; height: 180px; }
+            .medical-cross-svg { width: 80px; height: 80px; }
+            .app-title { font-size: 3.2rem; letter-spacing: 6px; }
+            .app-tagline { font-size: 1.1rem; max-width: 400px; letter-spacing: 3px; }
+            .pulse-line-container { width: 320px; }
+            .status-text { font-size: 0.85rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="splash-container" id="splashScreen">
+        
+        <!-- Canvas for particle stream simulation -->
+        <canvas id="particleCanvas"></canvas>
+
+        <!-- Ambient backgrounds mimicking cinematic blurred emergency environment lights -->
+        <div class="ambient-glows">
+            <div class="glow-blue"></div>
+            <div class="glow-red"></div>
+        </div>
+
+        <!-- Perimeter light stress effect -->
+        <div class="emergency-pulse-overlay"></div>
+
+        <!-- Upper Spacing or Decorative Top Element -->
+        <div></div>
+
+        <!-- Main Interactive Application Graphic Presentation -->
+        <div class="main-content">
+            <div class="logo-wrapper">
+                <div class="logo-bg-glow"></div>
+                <div class="logo-container">
+                    <!-- Clean Vector Minimal Healthcare Plus Sign Symbol -->
+                    <svg class="medical-cross-svg" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M19 10.5h-5.5V5c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v5.5H5c-.83 0-1.5.67-1.5 1.5s.67 1.5 1.5 1.5h5.5V19c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5v-5.5H19c0-.83.67-1.5 1.5-1.5s-.67-1.5-1.5-1.5z"/>
+                    </svg>
+                </div>
+            </div>
+
+            <!-- Header Titles -->
+            <h1 class="app-title">RescuAI</h1>
+            <p class="app-tagline">Instant Emergency First Aid Assistance</p>
+
+            <!-- Vector Heart Pulse Graphic Component -->
+            <div class="pulse-line-container">
+                <svg class="pulse-svg" viewBox="0 0 300 60" xmlns="http://www.w3.org/2000/svg
+                ">
+                    <path class="pulse-path" d="M0,30 L90,30 L105,10 L120,50 L135,20 L150,40 L160,30 L175,30 L185,5 L195,55 L205,30 L300,30" />
+                </svg>
+            </div>
+
+            <!-- Loader Asset -->
+            <div class="loader-wrapper">
+                <div class="loading-spinner"></div>
+            </div>
+        </div>
+
+        <!-- Bottom Informational Track Segment -->
+        <div class="splash-footer">
+            <span class="status-text" id="statusMessage">Initializing System Core...</span>
+        </div>
+
+    </div>
+
+    <!-- ------------------------------------------------------------------- -->
+    <!-- LOGIC & BEHAVIORS                                                   -->
+    <!-- ------------------------------------------------------------------- -->
+    <script>
+        // --- PARTICLE BACKGROUND GENERATOR ENGINE ---
+        const canvas = document.getElementById('particleCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let particlesArray = [];
+        const numberOfParticles = 35;
+
+        // Sync system layout sizing
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // Particle blueprints configuration object
+        class Particle {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.size = Math.random() * 2 + 0.5;
+                this.speedX = (Math.random() - 0.5) * 0.4;
+                this.speedY = (Math.random() - 0.5) * 0.6 - 0.2; // Slanted floating bias upwards
+                this.opacity = Math.random() * 0.5 + 0.1;
+            }
+
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+
+                // Recycle parameters if boundary limits are broken
+                if (this.y < 0) {
+                    this.y = canvas.height;
+                    this.x = Math.random() * canvas.width;
+                }
+                if (this.x < 0 || this.x > canvas.width) {
+                    this.x = Math.random() * canvas.width;
+                }
+            }
+
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.opacity;
+                ctx.beginPath();
+                // Alternating red or white particles randomly
+                ctx.fillStyle = this.opacity > 0.4 ? '#ff0055' : '#ffffff';
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        function initParticles() {
+            particlesArray = [];
+            for (let i = 0; i < numberOfParticles; i++) {
+                particlesArray.push(new Particle());
+            }
+        }
+
+        function animateParticles() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            for (let i = 0; i < particlesArray.length; i++) {
+                particlesArray[i].update();
+                particlesArray[i].draw();
+            }
+            requestAnimationFrame(animateParticles);
+        }
+
+        initParticles();
+        animateParticles();
+
+
+        // --- SIMULATED BOOT FLOW SEQUENCER & ROUTING LOGIC ---
+        const statusMessage = document.getElementById('statusMessage');
+        const splashScreen = document.getElementById('splashScreen');
+
+        // Linear array tracking simulated checks setup
+        const loadMilestones = [
+            { time: 1000, msg: "Establishing secure link connection..." },
+            { time: 2200, msg: "Validating user bio-token sessions..." },
+            { time: 3200, msg: "Syncing immediate local emergency nodes..." },
+            { time: 4000, msg: "System Ready. Redirecting..." }
+        ];
+
+        // Trigger message updates across time track markers
+        loadMilestones.forEach(milestone => {
+            setTimeout(() => {
+                statusMessage.textContent = milestone.msg;
+                if(milestone.time === 4000) {
+                    statusMessage.style.color = "#00f2fe";
+                }
+            }, milestone.time);
+        });
+
+        // Safe out-of-frame handover processing execution to target location
+        setTimeout(() => {
+            splashScreen.classList.add('fade-out');
+            
+            setTimeout(() => {
+                // Relocate layout viewport directly into relative index context
+                // Adjust file routing configuration path context targets globally here
+                window.location.href = "dashboard.html";
+            }, 800); // Matches the CSS transition delay duration nicely
+
+        }, 4200);
+    </script>
+</body>
+</html>
+
